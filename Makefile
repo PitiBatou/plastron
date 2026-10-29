@@ -22,7 +22,7 @@ SOURCES := -v $(TORTOS_SRC):/tortos:ro -v $(DIATOM_SRC):/diatom:ro -v $(TORTOS_V
 	$(if $(wildcard $(TORTOS_SS_ENV)),-v $(TORTOS_SS_ENV):/tortos-ss.env:ro)
 DOCKER_RUN := docker run --rm -t -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE)
 
-.PHONY: all builder volume image base brick brick-inputs brick-kernel brick-bootloader brick-probe bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick third-party
+.PHONY: all builder volume image base arcs brick brick-inputs brick-kernel brick-bootloader brick-probe bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick third-party
 
 all: image
 
@@ -41,6 +41,12 @@ image: builder volume
 base: builder volume
 	docker run --rm -t -e FLAVOR=base -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE) sh /src/scripts/build.sh
 	$(MAKE) copy-out OUTPUT=output-base CARD=sdcard-base.img
+
+# The Anbernic RG ARC-S's phase 1 system (configs/arcs_defconfig), in
+# output-arcs: out/arcs-sdcard.img, ready to write to a card at sector 0
+arcs: builder volume
+	docker run --rm -t -e FLAVOR=arcs -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE) sh /src/scripts/build.sh
+	$(MAKE) copy-out OUTPUT=output-arcs CARD=arcs-sdcard.img
 
 # The TrimUI Brick's system (configs/brick_defconfig), in output-brick.
 # Imagination's GPU libraries for it are closed and never committed: they

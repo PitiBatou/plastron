@@ -9,13 +9,15 @@ BUILDROOT=/work/buildroot-$BUILDROOT_VERSION
 # FLAVOR=tortos (the default) is the base system with TortOS on top;
 # FLAVOR=base is the base system alone. Separate outputs, so switching
 # never leaves one's files in the other. FLAVOR=brick is the TrimUI Brick's
-# system, its own defconfig with its own toolchain.
+# system, its own defconfig with its own toolchain. FLAVOR=arcs is the
+# Anbernic RG ARC-S's phase 1 system (configs/arcs_defconfig).
 FLAVOR=${FLAVOR:-tortos}
 DEFCONFIG=px2_defconfig
 case $FLAVOR in
 tortos) OUTPUT=/work/output ;;
 base) OUTPUT=/work/output-base ;;
 brick) OUTPUT=/work/output-brick DEFCONFIG=brick_defconfig ;;
+arcs) OUTPUT=/work/output-arcs DEFCONFIG=arcs_defconfig ;;
 *) echo "unknown FLAVOR $FLAVOR" >&2; exit 1 ;;
 esac
 # A release builds in an empty output folder of its own (scripts/release.sh)

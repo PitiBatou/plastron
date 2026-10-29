@@ -1,0 +1,13 @@
+# Changes to Buildroot's BusyBox config (package/busybox/busybox.config), as
+# on the Pixel 2 (board/px2/busybox.fragment) for what phase 1 uses.
+#
+# No system logger, kernel logger or cron: the kernel's log is in dmesg, and
+# nothing is scheduled.
+# CONFIG_SYSLOGD is not set
+# CONFIG_KLOGD is not set
+# CONFIG_CROND is not set
+
+# A DHCP server for the USB cable, so the computer on the other end gets an
+# address beside 10.42.0.1 (S40usbgadget)
+CONFIG_UDHCPD=y
+CONFIG_DHCPD_LEASES_FILE="/var/lib/misc/udhcpd.leases"
