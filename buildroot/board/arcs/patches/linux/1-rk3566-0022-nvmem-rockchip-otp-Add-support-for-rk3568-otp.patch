@@ -7,6 +7,11 @@ This adds the necessary data for handling efuse on the rk3568.
 
 Signed-off-by: Finley Xiao <finley.xiao@rock-chips.com>
 Change-Id: Ia74d77b68a6303223eaccdc08e882851a917f50f
+plastron: rebased for kernel.org 7.0.2 so it applies with Buildroot's -F0
+(no fuzz), which ROCKNIX's build applies with fuzz. Upstream file:
+rocknix-20260901 projects/ROCKNIX/devices/RK3566/patches/linux/0022-nvmem-rockchip-otp-Add-support-for-rk3568-otp.patch
+Only the diff context changed; the patched tree is identical either way.
+
 ---
  drivers/nvmem/rockchip-otp.c | 84 ++++++++++++++++++++++++++++++++++++
  1 file changed, 84 insertions(+)
