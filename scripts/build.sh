@@ -10,7 +10,8 @@ BUILDROOT=/work/buildroot-$BUILDROOT_VERSION
 # FLAVOR=base is the base system alone. Separate outputs, so switching
 # never leaves one's files in the other. FLAVOR=brick is the TrimUI Brick's
 # system, its own defconfig with its own toolchain. FLAVOR=arcs is the
-# Anbernic RG ARC-S's phase 1 system (configs/arcs_defconfig).
+# Anbernic RG ARC-S's, TortOS on its base system (configs/arcs_defconfig and
+# board/arcs/tortos.config).
 FLAVOR=${FLAVOR:-tortos}
 DEFCONFIG=px2_defconfig
 case $FLAVOR in
@@ -31,9 +32,15 @@ if [ ! -d "$BUILDROOT" ]; then
 fi
 
 make -C "$BUILDROOT" O="$OUTPUT" BR2_EXTERNAL=/src/buildroot BR2_DL_DIR=/work/dl $DEFCONFIG
-if [ "$FLAVOR" = tortos ]; then
+# TortOS on top: the Pixel 2's base system's fragment, or the ARC-S's own
+case $FLAVOR in
+tortos) FRAGMENT=/src/buildroot/board/tortos/tortos.config ;;
+arcs) FRAGMENT=/src/buildroot/board/arcs/tortos.config ;;
+*) FRAGMENT= ;;
+esac
+if [ -n "$FRAGMENT" ]; then
 	"$BUILDROOT/support/kconfig/merge_config.sh" -m -O "$OUTPUT" \
-		"$OUTPUT/.config" /src/buildroot/board/tortos/tortos.config >/dev/null
+		"$OUTPUT/.config" "$FRAGMENT" >/dev/null
 	make -C "$OUTPUT" olddefconfig >/dev/null
 fi
 make -C "$OUTPUT" "$@"

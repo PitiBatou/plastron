@@ -18,3 +18,30 @@ find "$TARGET_DIR" -name .DS_Store -delete
 # be made on the read-only root at boot, and datapart's mkdir would fail,
 # leaving the partition unmounted
 mkdir -p "$TARGET_DIR/mnt/SDCARD"
+
+# TortOS's version, as a number, into its init script, as on the Pixel 2
+# (board/px2/post-build.sh): a boot compares the card's against it without
+# reading the image's VERSION file, worked out by the init script's own
+# version_of, so the two can't disagree.
+INIT=$TARGET_DIR/etc/init.d/tortos
+SEED_VERSION=$TARGET_DIR/usr/share/tortos/card/TortOS/VERSION
+if [ -f "$INIT" ] && [ -f "$SEED_VERSION" ]; then
+	eval "$(sed -n '/^version_of()/,/^}/p' "$INIT")"
+	version_of "$SEED_VERSION" && sed -i "s/^SEED_V=.*/SEED_V=$v/" "$INIT"
+	grep "^SEED_V=" "$INIT"
+fi
+
+# The licenses, on the card where a player can find them, as on the Pixel 2:
+# a Licenses folder beside TortOS's, which the first boot and every TortOS
+# update copy onto the card with it. plastron's notice, Diatom's and TortOS's;
+# the ARC-S has no package list of its own yet (the Pixel 2's
+# third-party-packages.md)
+SEED_CARD=$TARGET_DIR/usr/share/tortos/card
+if [ -d "$SEED_CARD" ]; then
+	L=$SEED_CARD/Licenses
+	mkdir -p "$L"
+	cp "$BR2_EXTERNAL_PX2_PATH/../THIRD-PARTY.md" "$L/plastron.md"
+	[ -f /diatom/THIRD-PARTY.md ] && cp /diatom/THIRD-PARTY.md "$L/Diatom.md"
+	[ -f "$SEED_CARD/TortOS/THIRD-PARTY-LICENSES.md" ] && cp "$SEED_CARD/TortOS/THIRD-PARTY-LICENSES.md" "$L/TortOS.md"
+	ls "$L"
+fi

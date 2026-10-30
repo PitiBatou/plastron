@@ -42,8 +42,10 @@ base: builder volume
 	docker run --rm -t -e FLAVOR=base -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE) sh /src/scripts/build.sh
 	$(MAKE) copy-out OUTPUT=output-base CARD=sdcard-base.img
 
-# The Anbernic RG ARC-S's phase 1 system (configs/arcs_defconfig), in
-# output-arcs: out/arcs-sdcard.img, ready to write to a card at sector 0
+# The Anbernic RG ARC-S's system, TortOS on its base system
+# (configs/arcs_defconfig and board/arcs/tortos.config), in output-arcs:
+# out/arcs-sdcard.img, for a new card (sector 0), or scripts/update-arcs-card.sh
+# for one already in use
 arcs: builder volume
 	docker run --rm -t -e FLAVOR=arcs -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE) sh /src/scripts/build.sh
 	$(MAKE) copy-out OUTPUT=output-arcs CARD=arcs-sdcard.img
