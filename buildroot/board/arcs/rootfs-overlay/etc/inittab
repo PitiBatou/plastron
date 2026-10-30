@@ -17,6 +17,11 @@ null::sysinit:/bin/ln -sf /proc/self/fd/2 /dev/stderr
 ::sysinit:/bin/hostname -F /etc/hostname
 ::sysinit:/etc/init.d/rcS
 
+# Keeps adc-keys' device open: polled input devices are read only while
+# open, and mainline patch 0004 forwards the MODE key adc-keys reads to the
+# joypad's device. Without this, MODE never arrives (see the script)
+null::respawn:/usr/sbin/adckeys-hold
+
 ::shutdown:/etc/init.d/rcK
 ::shutdown:/bin/kill -TERM -1
 ::shutdown:/bin/usleep 200000
