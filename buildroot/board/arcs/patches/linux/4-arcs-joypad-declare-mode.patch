@@ -1,0 +1,28 @@
+plastron: the RG ARC-S's joypad declares BTN_MODE, so the MODE key that
+adc-keys forwards to it (mainline patch 0004) isn't dropped. ROCKNIX's
+ARC dtsi (0005) has no such button, unlike their other RGxx3 boards.
+
+--- a/arch/arm64/boot/dts/rockchip/rk3566-anbernic-rg-arc.dtsi
++++ b/arch/arm64/boot/dts/rockchip/rk3566-anbernic-rg-arc.dtsi
+@@ -126,6 +126,21 @@
+ 			label = "Z";
+ 			linux,code = <BTN_Z>;
+ 		};
++
++		/*
++		 * plastron: the MODE key is on SARADC channel 0 (adc-keys), and
++		 * mainline patch 0004 reports it on this device instead, which
++		 * then has to declare BTN_MODE or the input core drops it. This
++		 * node only declares it, as ROCKNIX's sw11 does on their other
++		 * RGxx3 boards (same pin). GPIO3_B7 is unused here and idles
++		 * pulled down, so active high: it reads as released and, the
++		 * joypad reporting only changes, never sends an event itself.
++		 */
++		button-mode {
++			gpios = <&gpio3 RK_PB7 GPIO_ACTIVE_HIGH>;
++			label = "MODE";
++			linux,code = <BTN_MODE>;
++		};
+ 	};
+ 
+ 	backlight: backlight {
