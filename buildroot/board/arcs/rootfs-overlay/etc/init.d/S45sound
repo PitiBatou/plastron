@@ -1,0 +1,17 @@
+#!/bin/sh
+# The RG ARC-S at boot: the speaker at a sane volume, and the amber light
+# showing charging.
+#
+# Volume: the RK817's Master starts at 255, its loudest (0 dB, in steps of
+# 0.375 dB), and nothing restores a level saved before (no alsactl: the root
+# is read-only). 166 is 65%, -33 dB. TortOS sets its own once it runs.
+# The card by its name, as HDMI is card 0.
+#
+# The amber light follows the kernel's own battery-charging trigger: on while
+# charging, off when full or unplugged. The red one is lowbatt's.
+case "$1" in
+start)
+	amixer -q -c rk817ext sset Master 166
+	echo battery-charging > /sys/class/leds/amber:charging/trigger
+	;;
+esac

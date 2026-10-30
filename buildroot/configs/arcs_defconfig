@@ -55,14 +55,21 @@ BR2_PACKAGE_SDL2_OPENGLES=y
 # as on the Pixel 2
 BR2_PACKAGE_ALSA_LIB=y
 
+# The power button shuts down cleanly, sound follows the headphone jack (the
+# Pixel 2's packages) and the red light warns of a low battery
+BR2_PACKAGE_POWERKEY=y
+BR2_PACKAGE_JACKSWITCH=y
+BR2_PACKAGE_LOWBATT=y
+
 # Debugging the controls over SSH (phase 2): evtest shows each input
 # device's events by name. Until TortOS reads them itself
 BR2_PACKAGE_EVTEST=y
 # And the GPU (phase 2): kmscube draws through GBM, EGL and GLES to the
 # panel, the path SDL2 takes, and names the GL renderer
 BR2_PACKAGE_KMSCUBE=y
-# And sound (phase 2): amixer lists and sets the codec's controls,
-# speaker-test plays through the speaker or the headphones
+# And sound (phase 2): amixer lists and sets the codec's controls (and
+# S45sound sets the boot volume with it), speaker-test plays through the
+# speaker or the headphones
 BR2_PACKAGE_ALSA_UTILS=y
 BR2_PACKAGE_ALSA_UTILS_AMIXER=y
 BR2_PACKAGE_ALSA_UTILS_SPEAKER_TEST=y
