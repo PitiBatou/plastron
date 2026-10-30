@@ -1,0 +1,48 @@
+#!/bin/sh
+# Wi-Fi on and off, as TortOS asks (src/wifi.c: start, stop), as on the Brick
+# (board/brick/rootfs-overlay/etc/init.d/wpa_supplicant). On: wlan0 up and
+# wpa_supplicant, its control socket in /var/run/wpa_supplicant and its saved
+# networks on the card, so they outlive system updates. Off: the supplicant
+# and any DHCP client gone, and wlan0 down, which powers the radio off (a
+# radio left on is battery spent).
+#
+# Simpler than the Brick's: the ARC-S's RTL8821CS driver (rtw88) is built
+# into the kernel, so there are no modules to load or unload, and it reads
+# its MAC address from the chip, the same on every boot.
+#
+# The supplicant is found by its PID file and its socket, never by name: this
+# script is called wpa_supplicant too, and pidof or killall would find it.
+CONF=${USERDATA_PATH:-/mnt/SDCARD/.userdata/arcs}/wifi/wpa_supplicant.conf
+PID=/var/run/wpa_supplicant.pid
+
+start() {
+	[ -d /sys/class/net/wlan0 ] || return 1
+	ifconfig wlan0 up || return 1
+	mkdir -p "${CONF%/*}"
+	[ -f "$CONF" ] ||
+		printf 'ctrl_interface=/var/run/wpa_supplicant\nupdate_config=1\n' > "$CONF"
+	wpa_cli -i wlan0 ping > /dev/null 2>&1 ||
+		wpa_supplicant -B -i wlan0 -D nl80211 -c "$CONF" -P $PID
+}
+
+stop() {
+	p=$(cat $PID 2> /dev/null)
+	if [ -n "$p" ]; then
+		kill "$p" 2> /dev/null
+		# Gone before wlan0 goes down
+		for i in $(seq 1 20); do
+			[ -d "/proc/$p" ] || break
+			sleep 0.1
+		done
+		rm -f $PID
+	fi
+	killall -q udhcpc
+	ifconfig wlan0 down 2> /dev/null
+}
+
+case "$1" in
+	start) start ;;
+	stop) stop ;;
+	restart) stop; start ;;
+	*) echo "usage: $0 start|stop|restart" >&2; exit 1 ;;
+esac
