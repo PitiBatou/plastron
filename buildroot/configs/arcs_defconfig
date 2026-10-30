@@ -51,12 +51,24 @@ BR2_PACKAGE_SDL2=y
 BR2_PACKAGE_SDL2_KMSDRM=y
 BR2_PACKAGE_SDL2_OPENGLES=y
 
+# Sound: TortOS, diatom (through SDL2) and jackswitch talk to ALSA directly,
+# as on the Pixel 2
+BR2_PACKAGE_ALSA_LIB=y
+
 # Debugging the controls over SSH (phase 2): evtest shows each input
 # device's events by name. Until TortOS reads them itself
 BR2_PACKAGE_EVTEST=y
 # And the GPU (phase 2): kmscube draws through GBM, EGL and GLES to the
 # panel, the path SDL2 takes, and names the GL renderer
 BR2_PACKAGE_KMSCUBE=y
+# And sound (phase 2): amixer lists and sets the codec's controls,
+# speaker-test plays through the speaker or the headphones
+BR2_PACKAGE_ALSA_UTILS=y
+BR2_PACKAGE_ALSA_UTILS_AMIXER=y
+BR2_PACKAGE_ALSA_UTILS_SPEAKER_TEST=y
+BR2_PACKAGE_ALSA_UTILS_APLAY=y
+# Not alsactl: it saves and restores mixer state, and the root is read-only
+# BR2_PACKAGE_ALSA_UTILS_ALSACTL is not set
 
 # Images: ext4 root, read-only as the kernel mounts it (no remount; dropbear's
 # host key then lives in RAM), a FAT boot partition with extlinux.conf, and
