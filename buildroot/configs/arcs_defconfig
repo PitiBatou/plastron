@@ -39,6 +39,10 @@ BR2_LINUX_KERNEL_NEEDS_HOST_LIBELF=y
 # Access over the USB cable
 BR2_PACKAGE_DROPBEAR=y
 
+# Debugging the controls over SSH (phase 2): evtest shows each input
+# device's events by name. Until TortOS reads them itself
+BR2_PACKAGE_EVTEST=y
+
 # Images: ext4 root, read-only as the kernel mounts it (no remount; dropbear's
 # host key then lives in RAM), a FAT boot partition with extlinux.conf, and
 # one card image with ROCKNIX's bootloader (see genimage.cfg)
