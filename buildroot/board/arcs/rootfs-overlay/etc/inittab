@@ -23,10 +23,10 @@ null::sysinit:/bin/ln -sf /proc/self/fd/2 /dev/stderr
 null::respawn:/usr/sbin/adckeys-hold
 
 # The power button shuts down cleanly; sound follows the headphone jack; the
-# red light warns of a low battery
+# lights show charging, a low battery or power
 null::respawn:/usr/sbin/powerkey
 null::respawn:/usr/sbin/jackswitch
-null::respawn:/usr/sbin/lowbatt
+null::respawn:/usr/sbin/batleds
 
 ::shutdown:/etc/init.d/rcK
 ::shutdown:/bin/kill -TERM -1
