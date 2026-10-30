@@ -1,0 +1,8 @@
+#!/bin/sh
+# The battery logger, debug-only (/usr/sbin/batlog): it logs only while
+# batlog/batlog.on is on the boot partition, and exits at once otherwise.
+case "$1" in
+start)
+	/usr/sbin/batlog < /dev/null > /dev/null 2>&1 &
+	;;
+esac
