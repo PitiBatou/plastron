@@ -12,6 +12,19 @@ define PX2_LINUX_ADD_DTS
 endef
 LINUX_PRE_BUILD_HOOKS += PX2_LINUX_ADD_DTS
 
+# The RG ARC-S's kernel builds its Wi-Fi firmware and the regulatory database
+# in (CONFIG_EXTRA_FIRMWARE, board/arcs/linux-arcs.config), read from the
+# target's /lib/firmware, where linux-firmware and wireless-regdb install them
+# (Buildroot builds both before the kernel). Buildroot doesn't set the
+# directory, and the kernel's default is the build host's own /lib/firmware.
+# Only for the ARC-S's kernel config.
+ifneq ($(findstring /board/arcs/,$(BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE)),)
+define ARCS_LINUX_EXTRA_FIRMWARE_DIR
+	$(call KCONFIG_SET_OPT,CONFIG_EXTRA_FIRMWARE_DIR,"$(TARGET_DIR)/lib/firmware")
+endef
+LINUX_KCONFIG_FIXUP_CMDS += $(ARCS_LINUX_EXTRA_FIRMWARE_DIR)
+endif
+
 # The Brick's SDL2 draws through Imagination's EGL on the framebuffer, with
 # the video driver board/brick/patches/sdl2 adds (it is off unless asked for)
 ifeq ($(BR2_PACKAGE_PVR_GE8300),y)
