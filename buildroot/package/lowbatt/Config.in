@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LOWBATT
+	bool "lowbatt"
+	help
+	  Flashes the red light while the battery is low (10% or under,
+	  or under 3.5 V) and the charger is out. Started by init, with
+	  respawn.
