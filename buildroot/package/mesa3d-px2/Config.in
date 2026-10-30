@@ -12,8 +12,9 @@ config BR2_PACKAGE_MESA3D_PX2
 	select BR2_PACKAGE_LIBGBM_HAS_FEATURE_FORMAT_MODIFIER_PLANE_COUNT
 	select BR2_PACKAGE_LIBGBM_HAS_FEATURE_DMA_BUF
 	help
-	  Mesa with only what the Pixel 2 needs: the Panfrost driver for its
-	  Mali-G31, GBM and EGL for drawing straight to the display, and
+	  Mesa with only what the Pixel 2 and the RG ARC-S need: the
+	  Panfrost driver for their Mali-G31 and Mali-G52 (both Bifrost),
+	  GBM and EGL for drawing straight to the display, and
 	  OpenGL ES. Buildroot's own mesa3d ties Panfrost to building LLVM
 	  and clang for the device, because Mesa 25.1 and later precompile
 	  some Panfrost GPU kernels at build time. 25.0 doesn't, so this

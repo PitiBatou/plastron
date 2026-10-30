@@ -39,9 +39,24 @@ BR2_LINUX_KERNEL_NEEDS_HOST_LIBELF=y
 # Access over the USB cable
 BR2_PACKAGE_DROPBEAR=y
 
+# The display, from userspace, as on the Pixel 2: libdrm
+BR2_PACKAGE_LIBDRM=y
+
+# Graphics: Mesa's Panfrost for the Mali-G52 (the Pixel 2's package, see its
+# Config.in) and SDL2 drawing straight to the display with OpenGL ES, as
+# TortOS does. SDL2's KMS/DRM driver draws in the panel's own portrait mode:
+# it doesn't rotate (see CLAUDE.md)
+BR2_PACKAGE_MESA3D_PX2=y
+BR2_PACKAGE_SDL2=y
+BR2_PACKAGE_SDL2_KMSDRM=y
+BR2_PACKAGE_SDL2_OPENGLES=y
+
 # Debugging the controls over SSH (phase 2): evtest shows each input
 # device's events by name. Until TortOS reads them itself
 BR2_PACKAGE_EVTEST=y
+# And the GPU (phase 2): kmscube draws through GBM, EGL and GLES to the
+# panel, the path SDL2 takes, and names the GL renderer
+BR2_PACKAGE_KMSCUBE=y
 
 # Images: ext4 root, read-only as the kernel mounts it (no remount; dropbear's
 # host key then lives in RAM), a FAT boot partition with extlinux.conf, and
