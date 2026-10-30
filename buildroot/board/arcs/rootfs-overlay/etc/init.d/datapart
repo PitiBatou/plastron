@@ -21,6 +21,20 @@ MOUNT=/mnt/SDCARD
 DATA_LABEL=TORTOS
 [ -r /etc/default/datapart ] && . /etc/default/datapart
 
+# Runs a command with what it prints going to the kernel's log, one line per
+# message, rather than to the console. sfdisk and partx warn of things a new
+# card always has (the image's GPT ending where the image did, the mounted
+# card that can't be re-read), and on the console those looked like errors
+# on every first boot. Their exit status still decides
+to_log() {
+	out=$("$@" 2>&1)
+	status=$?
+	[ -n "$out" ] && printf '%s\n' "$out" | while read -r line; do
+		echo "datapart: ${1##*/}: $line" > /dev/kmsg
+	done
+	return $status
+}
+
 create() {
 	echo "datapart: first boot, adding $DATA over the rest of the card" > /dev/kmsg
 	# The card's GPT is the image's, which ends where the image did: its
@@ -28,7 +42,7 @@ create() {
 	# says so at every boot), and the primary header lists nothing past it
 	# as usable. Moved to the card's end first, which makes the rest of the
 	# card usable
-	sfdisk --quiet --relocate gpt-bak-std --no-reread $CARD || return 1
+	to_log sfdisk --quiet --relocate gpt-bak-std --no-reread $CARD || return 1
 	# Right after root, on a 4 MiB boundary (the card's erase blocks). The
 	# start has to be given: left to itself, sfdisk takes the first free
 	# gap, which is the bootloader's, between the GPT and boot at 16 MiB.
@@ -38,10 +52,10 @@ create() {
 	start=$(( $(cat $root/start) + $(cat $root/size) ))
 	start=$(( (start + 8191) / 8192 * 8192 ))
 	echo "start=$start, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=$DATA_LABEL" |
-		sfdisk --quiet --append --no-reread $CARD || return 1
+		to_log sfdisk --quiet --append --no-reread $CARD || return 1
 	# Root is mounted, so the kernel won't re-read the whole table; add the
 	# one partition instead
-	partx --add --nr 3 $CARD || return 1
+	to_log partx --add --nr 3 $CARD || return 1
 	# 32 KB clusters, as on the Brick: Linux reads a folder a whole cluster at
 	# a time, and mkfs.exfat's own choice, 128 KB on a card this size, made
 	# every folder TortOS reads at boot cost 128 KB of card
