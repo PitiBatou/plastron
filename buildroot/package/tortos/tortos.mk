@@ -37,8 +37,9 @@ TORTOS_OVERRIDE_SRCDIR_RSYNC_EXCLUSIONS = \
 TORTOS_BUILD_DIR = build-$(TORTOS_DEVICE)
 #
 # The Brick's system is the one with the Brick's GPU libraries: TortOS's
-# Brick device file (src/device/brick.c) then, into build-brick/.
-TORTOS_DEVICE = $(if $(BR2_PACKAGE_PVR_GE8300),brick,pixel2)
+# Brick device file (src/device/brick.c) then, into build-brick/. Another
+# device is named outright (BR2_PACKAGE_TORTOS_DEVICE: the RG ARC-S's arcs).
+TORTOS_DEVICE = $(or $(call qstrip,$(BR2_PACKAGE_TORTOS_DEVICE)),$(if $(BR2_PACKAGE_PVR_GE8300),brick,pixel2))
 #
 # The ScreenScraper pair comes from the file the Makefile mounts, read here
 # in the shell so neither value is written into a command line make prints.
@@ -85,10 +86,10 @@ define TORTOS_INSTALL_TARGET_CMDS
 endef
 else
 define TORTOS_INSTALL_TARGET_CMDS
-	DEVICE=pixel2 OUT=$(TORTOS_CARD) VERSION="$(TORTOS_VERSION_NUMBER)" \
+	DEVICE=$(TORTOS_DEVICE) OUT=$(TORTOS_CARD) VERSION="$(TORTOS_VERSION_NUMBER)" \
 		TORTOS_ELF=$(@D)/$(TORTOS_BUILD_DIR)/tortos.elf \
 		MUSE_ELF=$(@D)/$(TORTOS_BUILD_DIR)/muse \
-		DIATOM_ELF=$(DIATOM_DIR)/build/pixel2/diatom \
+		DIATOM_ELF=$(DIATOM_DIR)/build/$(TORTOS_DEVICE)/diatom \
 		VENDOR_DIR=/tortos-vendor \
 		sh $(@D)/mk/payload.sh
 endef

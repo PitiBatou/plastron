@@ -10,3 +10,15 @@ config BR2_PACKAGE_TORTOS
 	  The TortOS launcher (tortos) and its music engine (muse),
 	  built from the TortOS repository, mounted at /tortos in the
 	  build container.
+
+if BR2_PACKAGE_TORTOS
+
+config BR2_PACKAGE_TORTOS_DEVICE
+	string "device"
+	help
+	  The device TortOS and Diatom are built for: TortOS's
+	  src/device/<device>.c, Diatom's port/<device>.c and the
+	  payload's sd/<device>/launch.sh. Empty, it follows the system:
+	  brick with the Brick's GPU libraries, pixel2 otherwise.
+
+endif
