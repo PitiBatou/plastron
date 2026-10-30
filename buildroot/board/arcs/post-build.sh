@@ -13,3 +13,8 @@ fi
 
 # Finder leaves .DS_Store files in the overlay folders on a Mac
 find "$TARGET_DIR" -name .DS_Store -delete
+
+# The data partition's mount point, made here as on the Pixel 2: nothing can
+# be made on the read-only root at boot, and datapart's mkdir would fail,
+# leaving the partition unmounted
+mkdir -p "$TARGET_DIR/mnt/SDCARD"

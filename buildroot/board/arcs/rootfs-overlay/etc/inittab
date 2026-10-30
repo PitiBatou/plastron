@@ -9,6 +9,9 @@
 ::sysinit:/bin/mount -t proc proc /proc
 ::sysinit:/bin/mkdir -p /dev/pts /dev/shm
 ::sysinit:/bin/mount -a
+# The data partition (games, saves, the random seed): made and formatted on
+# a new card's first boot, then checked and mounted at /mnt/SDCARD
+::sysinit:/etc/init.d/datapart start
 ::sysinit:/bin/mkdir -p /run/lock/subsys
 null::sysinit:/bin/ln -sf /proc/self/fd /dev/fd
 null::sysinit:/bin/ln -sf /proc/self/fd/0 /dev/stdin
@@ -31,4 +34,5 @@ null::respawn:/usr/sbin/batleds
 ::shutdown:/etc/init.d/rcK
 ::shutdown:/bin/kill -TERM -1
 ::shutdown:/bin/usleep 200000
+::shutdown:/etc/init.d/datapart stop
 ::shutdown:/bin/umount -a -r

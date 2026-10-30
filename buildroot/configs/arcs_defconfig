@@ -62,6 +62,18 @@ BR2_PACKAGE_POWERKEY=y
 BR2_PACKAGE_JACKSWITCH=y
 BR2_PACKAGE_BATLEDS=y
 
+# The data partition (rootfs-overlay/etc/init.d/datapart), as on the Pixel
+# 2: sfdisk moves the GPT's backup header to the card's end and adds it on
+# the first boot, partx tells the kernel, mkfs.exfat formats it and
+# fsck.exfat repairs it
+BR2_PACKAGE_UTIL_LINUX=y
+BR2_PACKAGE_UTIL_LINUX_BINARIES=y
+BR2_PACKAGE_UTIL_LINUX_PARTX=y
+BR2_PACKAGE_EXFATPROGS=y
+# And no random seed script (urandom-scripts), which keeps its seed on the
+# read-only root and so never saved one: datapart keeps it on the card
+# BR2_PACKAGE_URANDOM_SCRIPTS is not set
+
 # Debugging the controls over SSH (phase 2): evtest shows each input
 # device's events by name. Until TortOS reads them itself
 BR2_PACKAGE_EVTEST=y
