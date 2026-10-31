@@ -25,9 +25,13 @@ mkdir -p "$TARGET_DIR/mnt/SDCARD"
 # volumes. Everything else that changes at run time is in the RAM
 # filesystems (/var/run, /var/log, /var/lib/dbus)
 mkdir -p "${TARGET_DIR:?}/var/lib/state"
-# The system logger only while Bluetooth is on (busybox.fragment): not at
-# every boot from Buildroot's own start script
-rm -f "${TARGET_DIR:?}/etc/init.d/S01syslogd"
+# The system logger, dbus and bluetoothd only while Bluetooth is on: started
+# and stopped by /etc/init.d/bluetooth, as on the Brick, not at every boot by
+# the start scripts Buildroot's packages install (the Brick runs none of the
+# S scripts; the ARC-S runs rcS for its own, so these would start a second
+# dbus and bluetoothd, with Bluetooth off)
+rm -f "${TARGET_DIR:?}/etc/init.d/S01syslogd" \
+	"${TARGET_DIR:?}/etc/init.d/S30dbus-daemon" "${TARGET_DIR:?}/etc/init.d/S40bluetoothd"
 rm -rf "${TARGET_DIR:?}/var/lib/bluetooth" "${TARGET_DIR:?}/var/lib/bluealsa"
 ln -s state/bluetooth "$TARGET_DIR/var/lib/bluetooth"
 ln -s state/bluealsa "$TARGET_DIR/var/lib/bluealsa"
