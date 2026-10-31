@@ -16,7 +16,7 @@ the license texts and sources of everything in its image.
 On a card, these notices are in the `Licenses` folder, beside TortOS's and
 Diatom's.
 
-## Both devices
+## All devices
 
 - **Buildroot** 2026.02.3 (GPL-2.0-or-later), https://buildroot.org: builds
   each system, its compiler and every package in it.
@@ -24,7 +24,8 @@ Diatom's.
   they come from: `buildroot/board/px2/third-party-packages.md` for the GKD
   Pixel 2 and `buildroot/board/brick/third-party-packages.md` for the TrimUI
   Brick, made from Buildroot's own manifest of a release build
-  (`scripts/third-party.py`). Among them: glibc, BusyBox, SDL2 with
+  (`scripts/third-party.py`). The Anbernic RG ARC-S has no such list yet:
+  it has had no release build. Among them: glibc, BusyBox, SDL2 with
   SDL2_image and SDL2_ttf, FFmpeg, ALSA, curl, OpenSSL, SQLite, zlib, libpng,
   exfatprogs, wpa_supplicant, and on the Brick BlueZ and bluez-alsa.
 - **Josefin Sans** (SIL Open Font License 1.1), by Santiago Orozco: the boot
@@ -83,6 +84,51 @@ Diatom's.
 
   Both as Creality's Sonic Pad SDK has them.
 
+## Anbernic RG ARC-S
+
+- **Linux** 7.0.2 (GPL-2.0), https://kernel.org, the version ROCKNIX
+  20260901 builds for the RK3566, with patches from **ROCKNIX**
+  (https://rocknix.org) and its contributors
+  (`buildroot/board/arcs/patches/linux`): 21 from ROCKNIX's tree (its
+  `packages/linux/patches/mainline` and `7.0` and
+  `devices/RK3566/patches/linux`), each with its author's headers as
+  ROCKNIX has them, by Chris Morgan, sydarn, spycat88, Paul Reioux,
+  brooksytech, ab0tj, Sparticuz, Danil Zagoskin and Finley Xiao of
+  Rockchip; three carry no author in ROCKNIX's tree either. Seven are
+  changed, and their headers say how: six rebased so they apply without
+  fuzz (Buildroot applies with none; the patched source is identical) and
+  one with a smaller memory reserve. Then ROCKNIX's joypad driver,
+  `rocknix-joypad` (GPL-2.0-or-later, https://github.com/ROCKNIX/rocknix-joypad
+  at 3bc3ef6), as the Pixel 2 carries it, and one patch of plastron's.
+- **The device tree**: mainline Linux's `rk3566-anbernic-rg-arc-s.dts`,
+  `rk3566-anbernic-rg-arc.dtsi` and `rk3566-anbernic-rgxx3.dtsi`
+  (GPL-2.0-or-later or MIT), by Chris Morgan and others, as ROCKNIX's
+  patches change them.
+- **The kernel config**: ROCKNIX's for the RK3566
+  (`devices/RK3566/linux/linux.aarch64.conf`), which
+  `scripts/kernel-config.sh` starts from.
+- **The bootloader**, `buildroot/board/arcs/bootloader`: ROCKNIX 20260901's
+  released RK3566 bootloader, taken from its card image unchanged
+  (`idbloader.bin`, `uboot.itb`; their sha256 in `SHA256SUMS` there). In
+  it: **U-Boot** v2026.01 (GPL-2.0-or-later), https://u-boot.org, built
+  with ROCKNIX's three RK3566 patches (`devices/RK3566/packages/
+  u-boot-Generic/patches` in ROCKNIX's tree; one by Chris Morgan), and
+  from **Rockchip's rkbin** (Rockchip's binary license,
+  https://github.com/rockchip-linux/rkbin) the BL31
+  (`rk3568_bl31_v1.45.elf`) and the DDR init
+  (`rk3568_ddr_1056MHz_v1.23.bin`), closed and redistributed as rkbin
+  allows. Its sources: U-Boot's tag v2026.01, ROCKNIX's patches and
+  package (https://github.com/ROCKNIX/distribution at 20260901), and
+  rkbin. plastron's own build of it is to come, as the Pixel 2's is.
+- **Firmware built into the kernel**: Realtek's firmware for the RTL8821CS
+  Wi-Fi (`rtw88/rtw8821c_fw.bin`, from **linux-firmware**,
+  https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git,
+  under Realtek's license, `LICENCE.rtlwifi_firmware.txt`, which the card's
+  Licenses folder carries) and the regulatory database
+  (`regulatory.db` and its signature, from **wireless-regdb**, ISC).
+- **Mesa** (MIT and others), https://mesa3d.org: OpenGL ES for the Mali
+  GPU, through Panfrost, as on the Pixel 2.
+
 ## Files in this repository that aren't plastron's
 
 ```
@@ -128,6 +174,23 @@ Diatom's.
                    The Brick's boot loader, made by make brick-bootloader:
                    our U-Boot (GPL-2.0+) and TF-A's BL31 (BSD-3-Clause),
                    both built from source.
+
+  buildroot/board/arcs/patches/linux/
+                   Patches to the Linux kernel, from ROCKNIX and its
+                   contributors (each with its author's headers), the
+                   ROCKNIX joypad driver, and our own. Seven of ROCKNIX's
+                   are changed, as their headers say. GPL-2.0, as the
+                   kernel is.
+
+  buildroot/board/arcs/linux.config.rocknix
+                   ROCKNIX's kernel config for the RK3566, which
+                   scripts/kernel-config.sh starts from.
+
+  buildroot/board/arcs/bootloader/
+                   ROCKNIX 20260901's released RK3566 bootloader,
+                   unchanged: U-Boot (GPL-2.0+) built with ROCKNIX's
+                   patches, and Rockchip's prebuilt BL31 and DDR init from
+                   rkbin, redistributed under Rockchip's terms.
 
   buildroot/package/splash/frames.bin
                    TortOS's boot animation, from TortOS. GPL-3.0-or-later.

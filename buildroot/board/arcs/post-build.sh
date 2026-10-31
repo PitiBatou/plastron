@@ -43,5 +43,10 @@ if [ -d "$SEED_CARD" ]; then
 	cp "$BR2_EXTERNAL_PX2_PATH/../THIRD-PARTY.md" "$L/plastron.md"
 	[ -f /diatom/THIRD-PARTY.md ] && cp /diatom/THIRD-PARTY.md "$L/Diatom.md"
 	[ -f "$SEED_CARD/TortOS/THIRD-PARTY-LICENSES.md" ] && cp "$SEED_CARD/TortOS/THIRD-PARTY-LICENSES.md" "$L/TortOS.md"
+	# Realtek's license for the Wi-Fi firmware the kernel carries, whose
+	# redistribution must reproduce its notice (THIRD-PARTY.md)
+	for f in "$BUILD_DIR"/linux-firmware-*/LICENCE.rtlwifi_firmware.txt; do
+		[ -f "$f" ] && cp "$f" "$L/Realtek-rtlwifi-firmware.txt"
+	done
 	ls "$L"
 fi
