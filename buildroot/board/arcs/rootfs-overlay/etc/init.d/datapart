@@ -1,11 +1,13 @@
 #!/bin/sh
 # The RG ARC-S's version of the Pixel 2's datapart (board/px2/rootfs-overlay/
 # etc/init.d/datapart): the card is mmcblk1 here, and its partition table GPT
-# rather than MBR, which changes how the partition is added (create, below).
-# The rest is the Pixel 2's.
+# rather than MBR, which changes how the partition is added (create, below),
+# and, as on the TrimUI Brick (board/brick/rootfs-overlay/etc/init.d/
+# datapart), the games partition is found by its GPT name, tortos, and comes
+# after the image's state partition. The rest is the Pixel 2's.
 #
-# The card's third partition, for games, saves and music: exFAT, so a Mac or
-# PC can read and write it. The card image only has boot and root, so on the
+# The card's games partition, for games, saves and music: exFAT, so a Mac or
+# PC can read and write it. The card image has boot, root and state, so on the
 # first boot this adds the partition over the rest of the card, whatever its
 # size, and formats it. Every boot after that just mounts it.
 #
@@ -16,7 +18,6 @@
 # The label comes from /etc/default/datapart (DATA_LABEL=...), if there is one.
 
 CARD=/dev/mmcblk1
-DATA=${CARD}p3
 MOUNT=/mnt/SDCARD
 DATA_LABEL=TORTOS
 [ -r /etc/default/datapart ] && . /etc/default/datapart
@@ -35,27 +36,42 @@ to_log() {
 	return $status
 }
 
+# A card partition's device, by its GPT name, as on the Brick
+part() {
+	for p in /sys/class/block/mmcblk1p*; do
+		grep -q "^PARTNAME=$1$" $p/uevent 2> /dev/null && echo /dev/${p##*/}
+	done
+}
+
 create() {
-	echo "datapart: first boot, adding $DATA over the rest of the card" > /dev/kmsg
+	echo "datapart: first boot, adding the games partition over the rest of the card" > /dev/kmsg
+	last=$(part plastron-state)
+	[ -n "$last" ] || {
+		echo "datapart: no state partition, so no games partition" > /dev/kmsg
+		return 1
+	}
+	last=/sys/class/block/${last##*/}
 	# The card's GPT is the image's, which ends where the image did: its
 	# backup header sits there rather than at the card's end (the kernel
 	# says so at every boot), and the primary header lists nothing past it
 	# as usable. Moved to the card's end first, which makes the rest of the
 	# card usable
 	to_log sfdisk --quiet --relocate gpt-bak-std --no-reread $CARD || return 1
-	# Right after root, on a 4 MiB boundary (the card's erase blocks). The
-	# start has to be given: left to itself, sfdisk takes the first free
-	# gap, which is the bootloader's, between the GPT and boot at 16 MiB.
-	# The type is Microsoft basic data, as for the boot partition, which is
-	# what exFAT takes in a GPT; the size is the rest of the card.
-	root=/sys/block/mmcblk1/mmcblk1p2
-	start=$(( $(cat $root/start) + $(cat $root/size) ))
+	# Right after the state partition, the image's last, on a 4 MiB boundary
+	# (the card's erase blocks), and numbered after it. The start has to be
+	# given: left to itself, sfdisk takes the first free gap, which is the
+	# bootloader's, between the GPT and boot at 16 MiB. The type is Microsoft
+	# basic data, as for the boot partition, which is what exFAT takes in a
+	# GPT; the name tortos, as the Brick's; the size is the rest of the card.
+	start=$(( $(cat $last/start) + $(cat $last/size) ))
 	start=$(( (start + 8191) / 8192 * 8192 ))
-	echo "start=$start, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=$DATA_LABEL" |
+	nr=$(( $(cat $last/partition) + 1 ))
+	DATA=${CARD}p$nr
+	echo "start=$start, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=tortos" |
 		to_log sfdisk --quiet --append --no-reread $CARD || return 1
 	# Root is mounted, so the kernel won't re-read the whole table; add the
 	# one partition instead
-	to_log partx --add --nr 3 $CARD || return 1
+	to_log partx --add --nr $nr $CARD || return 1
 	# 32 KB clusters, as on the Brick: Linux reads a folder a whole cluster at
 	# a time, and mkfs.exfat's own choice, 128 KB on a card this size, made
 	# every folder TortOS reads at boot cost 128 KB of card
@@ -85,9 +101,10 @@ start() {
 	# took 40-90 ms off TortOS's start. A built-in, so no process for it
 	echo 2048 > /sys/block/mmcblk1/queue/read_ahead_kb
 	new=
-	if [ ! -b $DATA ]; then
+	DATA=$(part tortos)
+	if [ -z "$DATA" ]; then
 		create || {
-			echo "datapart: couldn't create $DATA" > /dev/kmsg
+			echo "datapart: couldn't create the games partition" > /dev/kmsg
 			return 1
 		}
 		new=1
