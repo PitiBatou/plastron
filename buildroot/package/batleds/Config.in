@@ -3,5 +3,5 @@ config BR2_PACKAGE_BATLEDS
 	help
 	  The RG ARC-S's three lights show the battery: amber while
 	  charging, red flashing while low (10% or under, or under
-	  3.5 V) on the battery, green otherwise. Started by init, with
+	  3.35 V) on the battery, green otherwise. Started by init, with
 	  respawn.
