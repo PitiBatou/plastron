@@ -27,7 +27,8 @@ Diatom's.
   (`scripts/third-party.py`). The Anbernic RG ARC-S has no such list yet:
   it has had no release build. Among them: glibc, BusyBox, SDL2 with
   SDL2_image and SDL2_ttf, FFmpeg, ALSA, curl, OpenSSL, SQLite, zlib, libpng,
-  exfatprogs, wpa_supplicant, and on the Brick BlueZ and bluez-alsa.
+  exfatprogs, wpa_supplicant, and on the Brick and the RG ARC-S BlueZ and
+  bluez-alsa.
 - **Josefin Sans** (SIL Open Font License 1.1), by Santiago Orozco: the boot
   splash's lettering is drawn from it (`scripts/make-logo.py`).
 
@@ -120,11 +121,13 @@ Diatom's.
   allows. Its sources: U-Boot's tag v2026.01, ROCKNIX's patches and
   package (https://github.com/ROCKNIX/distribution at 20260901), and
   rkbin. plastron's own build of it is to come, as the Pixel 2's is.
-- **Firmware built into the kernel**: Realtek's firmware for the RTL8821CS
-  Wi-Fi (`rtw88/rtw8821c_fw.bin`, from **linux-firmware**,
-  https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git,
-  under Realtek's license, `LICENCE.rtlwifi_firmware.txt`, which the card's
-  Licenses folder carries) and the regulatory database
+- **Firmware built into the kernel**: Realtek's firmware for the RTL8821CS's
+  Wi-Fi (`rtw88/rtw8821c_fw.bin`) and Bluetooth (`rtl_bt/rtl8821cs_fw.bin`
+  and its config, `rtl_bt/rtl8821cs_config.bin`, which linux-firmware makes
+  a link to `rtl8761b_config.bin`), from **linux-firmware**
+  (https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git),
+  all under Realtek's license, `LICENCE.rtlwifi_firmware.txt`, which the
+  card's Licenses folder carries; and the regulatory database
   (`regulatory.db` and its signature, from **wireless-regdb**, ISC).
 - **Mesa** (MIT and others), https://mesa3d.org: OpenGL ES for the Mali
   GPU, through Panfrost, as on the Pixel 2.

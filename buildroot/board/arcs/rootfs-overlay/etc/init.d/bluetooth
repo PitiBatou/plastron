@@ -1,0 +1,111 @@
+#!/bin/sh
+# Bluetooth on and off, for TortOS's Bluetooth menu and headsets: the
+# Brick's (board/brick/rootfs-overlay/etc/init.d/bluetooth) for the RG
+# ARC-S. On: the system log, dbus, hci0 up, bluetoothd and bluealsa. Off:
+# those stopped and the radio blocked: a radio left on is battery spent.
+# Each daemon is found by its PID file, never by name, as in
+# /etc/init.d/wpa_supplicant.
+#
+# Simpler than the Brick's: the RTL8821CS's Bluetooth is the kernel's (its
+# H5 driver attaches it from the device tree, powers it and loads its
+# firmware at boot), so there are no modules to load and no hciattach; hci0
+# is there from boot. And the radio is switched by the rfkill whose type is
+# bluetooth, not by number: rfkill0 may be the Wi-Fi's here, the same chip's
+# other half.
+RUN=/var/run
+STATE=/var/lib/state
+BTPLAYER=/mnt/SDCARD/TortOS/btplayer
+
+# What Bluetooth keeps, on the card's plastron-state partition (ext4), as the
+# root is read-only: the pairings (/var/lib/bluetooth) and the headsets'
+# volumes (/var/lib/bluealsa), links into it in the image. Mounted here and
+# not at boot, as only Bluetooth uses it. Without it Bluetooth still works,
+# keeping nothing
+state() {
+	grep -q " $STATE " /proc/mounts && return 0
+	for p in /sys/class/block/mmcblk1p*; do
+		grep -q "^PARTNAME=plastron-state$" $p/uevent 2> /dev/null || continue
+		mount -t ext4 -o noatime /dev/${p##*/} $STATE &&
+			mkdir -p $STATE/bluetooth $STATE/bluealsa && return 0
+	done
+	echo "bluetooth: no plastron-state partition; nothing will be kept" > /dev/kmsg
+	return 1
+}
+
+# The Bluetooth radio's rfkill switch: 1 unblocks it, 0 blocks it
+radio() {
+	for r in /sys/class/rfkill/rfkill*; do
+		[ "$(cat $r/type 2> /dev/null)" = bluetooth ] || continue
+		echo $1 > $r/state 2> /dev/null
+	done
+}
+
+running() {
+	p=$(cat "$1" 2> /dev/null)
+	[ -n "$p" ] && [ -d "/proc/$p" ]
+}
+
+# name: the PID file's; then the command, which must stay in the foreground
+daemon() {
+	n=$1
+	shift
+	running $RUN/$n.pid && return 0
+	"$@" > /dev/null 2>&1 &
+	echo $! > $RUN/$n.pid
+}
+
+stopd() {
+	p=$(cat $RUN/$1.pid 2> /dev/null)
+	if [ -n "$p" ]; then
+		kill "$p" 2> /dev/null
+		for i in $(seq 1 20); do
+			[ -d "/proc/$p" ] || break
+			sleep 0.1
+		done
+	fi
+	rm -f $RUN/$1.pid
+}
+
+start() {
+	# The system log, first, so it hears everything below: bluetoothd and
+	# bluealsa (-S) log only to it. A ring in memory (logread prints it),
+	# lost at power-off; Muse's stall report saves a copy to the card
+	daemon syslogd syslogd -n -C64
+	state
+	if ! running $RUN/dbus.pid; then
+		mkdir -p /run/dbus
+		daemon dbus dbus-daemon --system --nofork --nopidfile
+	fi
+	radio 1
+	# The kernel attached the chip at boot; give it a moment if the boot
+	# is still going
+	for i in $(seq 1 50); do
+		[ -d /sys/class/bluetooth/hci0 ] && break
+		sleep 0.1
+	done
+	hciconfig hci0 up || return 1
+	daemon bluetoothd /usr/libexec/bluetooth/bluetoothd
+	daemon bluealsa bluealsa -S -p a2dp-source -p hfp-ag --a2dp-volume
+	# TortOS's btplayer, from the card when it is there: a headset's play,
+	# pause, next and previous for Muse (they arrive as keys on its AVRCP
+	# keyboard, which nothing else reads), and its own volume. After
+	# bluetoothd, whose restart forgets the player it registers
+	[ -x $BTPLAYER ] && daemon btplayer $BTPLAYER
+}
+
+stop() {
+	stopd btplayer
+	stopd bluealsa
+	stopd bluetoothd
+	hciconfig hci0 down 2> /dev/null
+	rm -f /tmp/tortos_btsink
+	radio 0
+	stopd syslogd
+}
+
+case "$1" in
+	start) start ;;
+	stop) stop ;;
+	restart) stop; start ;;
+	*) echo "usage: $0 start|stop|restart" >&2; exit 1 ;;
+esac

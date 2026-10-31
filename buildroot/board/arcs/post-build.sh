@@ -19,6 +19,19 @@ find "$TARGET_DIR" -name .DS_Store -delete
 # leaving the partition unmounted
 mkdir -p "$TARGET_DIR/mnt/SDCARD"
 
+# Bluetooth's lasting state, on the plastron-state partition that
+# init.d/bluetooth mounts at /var/lib/state, as the root is read-only, as on
+# the Brick (board/brick/post-build.sh): the pairings and the headsets'
+# volumes. Everything else that changes at run time is in the RAM
+# filesystems (/var/run, /var/log, /var/lib/dbus)
+mkdir -p "${TARGET_DIR:?}/var/lib/state"
+# The system logger only while Bluetooth is on (busybox.fragment): not at
+# every boot from Buildroot's own start script
+rm -f "${TARGET_DIR:?}/etc/init.d/S01syslogd"
+rm -rf "${TARGET_DIR:?}/var/lib/bluetooth" "${TARGET_DIR:?}/var/lib/bluealsa"
+ln -s state/bluetooth "$TARGET_DIR/var/lib/bluetooth"
+ln -s state/bluealsa "$TARGET_DIR/var/lib/bluealsa"
+
 # TortOS's version, as a number, into its init script, as on the Pixel 2
 # (board/px2/post-build.sh): a boot compares the card's against it without
 # reading the image's VERSION file, worked out by the init script's own

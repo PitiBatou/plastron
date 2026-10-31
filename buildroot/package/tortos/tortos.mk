@@ -9,8 +9,9 @@ TORTOS_SITE = /tortos
 TORTOS_SITE_METHOD = local
 # diatom too: its binary goes on the card with TortOS's (see the install)
 TORTOS_DEPENDENCIES = sdl2 sdl2_image sdl2_ttf ffmpeg sqlite alsa-lib zlib diatom
-# libdbus for btplayer, built only for the Brick (below)
-TORTOS_DEPENDENCIES += $(if $(BR2_PACKAGE_PVR_GE8300),dbus)
+# libdbus for btplayer, built only for the devices with Bluetooth, the Brick
+# and the RG ARC-S (below)
+TORTOS_DEPENDENCIES += $(if $(filter brick arcs,$(TORTOS_DEVICE)),dbus)
 TORTOS_LICENSE = GPL-3.0+
 TORTOS_LICENSE_FILES = LICENSE THIRD-PARTY-LICENSES.md
 # Its source is public (github.com/ericreinsmidt/TortOS), so legal-info names
@@ -58,10 +59,10 @@ define TORTOS_BUILD_CMDS
 		$(TORTOS_BUILD_DIR)/tortos.elf $(TORTOS_BUILD_DIR)/muse $(TORTOS_EXTRA)
 endef
 #
-# And on the Brick, the one with Bluetooth, btplayer (tools/btplayer.c): a
-# headset's play, pause, next and previous for Muse, and its own volume,
-# run from the card by /etc/init.d/bluetooth
-TORTOS_EXTRA = $(if $(filter brick,$(TORTOS_DEVICE)),$(TORTOS_BUILD_DIR)/btplayer)
+# And on the Brick and the RG ARC-S, the ones with Bluetooth, btplayer
+# (tools/btplayer.c): a headset's play, pause, next and previous for Muse,
+# and its own volume, run from the card by /etc/init.d/bluetooth
+TORTOS_EXTRA = $(if $(filter brick arcs,$(TORTOS_DEVICE)),$(TORTOS_BUILD_DIR)/btplayer)
 
 # TortOS runs from the card's games partition, as on the Brick, so it can be
 # updated by copying files onto the card. What goes there is TortOS's own
@@ -89,6 +90,7 @@ define TORTOS_INSTALL_TARGET_CMDS
 	DEVICE=$(TORTOS_DEVICE) OUT=$(TORTOS_CARD) VERSION="$(TORTOS_VERSION_NUMBER)" \
 		TORTOS_ELF=$(@D)/$(TORTOS_BUILD_DIR)/tortos.elf \
 		MUSE_ELF=$(@D)/$(TORTOS_BUILD_DIR)/muse \
+		$(if $(TORTOS_EXTRA),BTPLAYER_ELF=$(@D)/$(TORTOS_BUILD_DIR)/btplayer) \
 		DIATOM_ELF=$(DIATOM_DIR)/build/$(TORTOS_DEVICE)/diatom \
 		VENDOR_DIR=/tortos-vendor \
 		sh $(@D)/mk/payload.sh

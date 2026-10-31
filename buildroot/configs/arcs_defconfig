@@ -87,6 +87,20 @@ BR2_PACKAGE_WPA_SUPPLICANT_NL80211=y
 BR2_PACKAGE_WPA_SUPPLICANT_CLI=y
 BR2_PACKAGE_WPA_SUPPLICANT_WPA3=y
 
+# Bluetooth (phase 4): the RTL8821CS's Bluetooth firmware and config for the
+# kernel to build in (88XX: rtl8821cs_fw.bin; 87XX: rtl8761b_config.bin,
+# which linux-firmware's rtl8821cs_config.bin is a link to), and BlueZ with
+# bluetoothctl and the tools TortOS's launch script runs (hciconfig,
+# hcitool), and bluez-alsa for headsets, as on the Brick, through
+# rootfs-overlay/etc/init.d/bluetooth
+BR2_PACKAGE_LINUX_FIRMWARE_RTL_87XX_BT=y
+BR2_PACKAGE_LINUX_FIRMWARE_RTL_88XX_BT=y
+BR2_PACKAGE_BLUEZ5_UTILS=y
+BR2_PACKAGE_BLUEZ5_UTILS_CLIENT=y
+BR2_PACKAGE_BLUEZ5_UTILS_TOOLS=y
+BR2_PACKAGE_BLUEZ5_UTILS_DEPRECATED=y
+BR2_PACKAGE_BLUEZ_ALSA=y
+
 # Debugging the controls over SSH (phase 2): evtest shows each input
 # device's events by name. Until TortOS reads them itself
 BR2_PACKAGE_EVTEST=y
