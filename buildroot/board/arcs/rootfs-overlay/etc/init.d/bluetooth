@@ -8,12 +8,18 @@
 #
 # Simpler than the Brick's: the RTL8821CS's Bluetooth is the kernel's (its
 # H5 driver attaches it from the device tree, powers it and loads its
-# firmware at boot), so there are no modules to load and no hciattach; hci0
-# is there from boot. And the radio is switched by the rfkill whose type is
-# bluetooth, not by number: rfkill0 may be the Wi-Fi's here, the same chip's
-# other half.
+# firmware), so there are no modules to load and no hciattach. But as on the
+# Brick, hci0 is there only while Bluetooth is on: stop unbinds the chip from
+# the driver (which powers it down) and start binds it back. TortOS reads a
+# missing hci0 as Bluetooth off at once (bt.c's bt_status); with hci0 left
+# behind it asked bluetoothctl instead, which waits for a bluetoothd that
+# isn't coming, and its menu stalled 6 s a refresh (2026-11-01). launch.sh
+# runs stop at boot when Bluetooth was left off. And the radio is switched by
+# the rfkill whose type is bluetooth, not by number: rfkill0 may be the
+# Wi-Fi's here, the same chip's other half.
 RUN=/var/run
 STATE=/var/lib/state
+H5=/sys/bus/serial/drivers/hci_uart_h5
 BTPLAYER=/mnt/SDCARD/TortOS/btplayer
 
 # What Bluetooth keeps, on the card's plastron-state partition (ext4), as the
@@ -38,6 +44,33 @@ radio() {
 		[ "$(cat $r/type 2> /dev/null)" = bluetooth ] || continue
 		echo $1 > $r/state 2> /dev/null
 	done
+}
+
+# The chip's device on the serial bus, by its device-tree compatible
+chip() {
+	for d in /sys/bus/serial/devices/serial*-*; do
+		grep -q rtl8821cs-bt $d/of_node/compatible 2> /dev/null && echo ${d##*/} && return
+	done
+}
+
+# The chip bound to the H5 driver, so hci0 comes up: binding powers it and
+# loads its firmware, a second or two
+attach() {
+	[ -d /sys/class/bluetooth/hci0 ] && return 0
+	c=$(chip)
+	[ -n "$c" ] && [ ! -e $H5/$c ] && echo $c > $H5/bind 2> /dev/null
+	for i in $(seq 1 100); do
+		[ -d /sys/class/bluetooth/hci0 ] && return 0
+		sleep 0.1
+	done
+	echo "bluetooth: hci0 didn't come up" > /dev/kmsg
+	return 1
+}
+
+# The chip unbound: hci0 goes, and the driver powers the chip down
+detach() {
+	c=$(chip)
+	[ -n "$c" ] && [ -e $H5/$c ] && echo $c > $H5/unbind 2> /dev/null
 }
 
 running() {
@@ -76,13 +109,8 @@ start() {
 		mkdir -p /run/dbus
 		daemon dbus dbus-daemon --system --nofork --nopidfile
 	fi
+	attach || return 1
 	radio 1
-	# The kernel attached the chip at boot; give it a moment if the boot
-	# is still going
-	for i in $(seq 1 50); do
-		[ -d /sys/class/bluetooth/hci0 ] && break
-		sleep 0.1
-	done
 	hciconfig hci0 up || return 1
 	daemon bluetoothd /usr/libexec/bluetooth/bluetoothd
 	daemon bluealsa bluealsa -S -p a2dp-source -p hfp-ag --a2dp-volume
@@ -100,6 +128,7 @@ stop() {
 	hciconfig hci0 down 2> /dev/null
 	rm -f /tmp/tortos_btsink
 	radio 0
+	detach
 	stopd syslogd
 }
 
