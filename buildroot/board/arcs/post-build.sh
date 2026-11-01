@@ -67,3 +67,15 @@ if [ -d "$SEED_CARD" ]; then
 	done
 	ls "$L"
 fi
+
+# The ALSA config as alsa-lib will read it, parsed here by alsa-lib (the build
+# host's, docker/Dockerfile's libasound2-dev): a file it rejects makes it drop
+# the whole configuration on the device, and every program loses its sound,
+# speaker and headphones too (pcm.hdmi clashing with alsa.conf's own hdmi
+# alias did, 2026-11-01). The PCMs TortOS and Diatom name must be defined
+# here, not left to alsa-lib's aliases. A failure stops the build.
+CHECK=$BUILD_DIR/alsa-conf-check
+cc -O2 -Wall -o "$CHECK" "$BR2_EXTERNAL_PX2_PATH/../scripts/alsa-conf-check.c" -lasound
+"$CHECK" "$TARGET_DIR/usr/share/alsa/alsa.conf" \
+	-p default -p mixed -p hdmi -p hdmivolume -p hdmimixed \
+	"$TARGET_DIR/etc/asound.conf"
