@@ -28,7 +28,8 @@ Diatom's.
   it has had no release build. Among them: glibc, BusyBox, SDL2 with
   SDL2_image and SDL2_ttf, FFmpeg, ALSA, curl, OpenSSL, SQLite, zlib, libpng,
   exfatprogs, wpa_supplicant, and on the Brick and the RG ARC-S BlueZ and
-  bluez-alsa.
+  bluez-alsa; on the RG ARC-S also dosfstools' fsck.fat (GPL-3.0+), for a
+  FAT32 second card.
 - **Josefin Sans** (SIL Open Font License 1.1), by Santiago Orozco: the boot
   splash's lettering is drawn from it (`scripts/make-logo.py`).
 

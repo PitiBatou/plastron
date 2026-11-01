@@ -70,6 +70,10 @@ BR2_PACKAGE_UTIL_LINUX=y
 BR2_PACKAGE_UTIL_LINUX_BINARIES=y
 BR2_PACKAGE_UTIL_LINUX_PARTX=y
 BR2_PACKAGE_EXFATPROGS=y
+# fsck.fat alone, for a FAT32 card 2 not unmounted cleanly (datapart's
+# repair_fat); exFAT's fsck comes with exfatprogs
+BR2_PACKAGE_DOSFSTOOLS=y
+BR2_PACKAGE_DOSFSTOOLS_FSCK_FAT=y
 # And no random seed script (urandom-scripts), which keeps its seed on the
 # read-only root and so never saved one: datapart keeps it on the card
 # BR2_PACKAGE_URANDOM_SCRIPTS is not set

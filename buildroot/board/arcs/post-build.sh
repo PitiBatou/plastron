@@ -18,6 +18,8 @@ find "$TARGET_DIR" -name .DS_Store -delete
 # be made on the read-only root at boot, and datapart's mkdir would fail,
 # leaving the partition unmounted
 mkdir -p "$TARGET_DIR/mnt/SDCARD"
+# And card 2's, and card 1's view under card 2's folders (datapart)
+mkdir -p "$TARGET_DIR/mnt/SDCARD2" "$TARGET_DIR/mnt/.card1"
 
 # Bluetooth's lasting state, on the plastron-state partition that
 # init.d/bluetooth mounts at /var/lib/state, as the root is read-only, as on

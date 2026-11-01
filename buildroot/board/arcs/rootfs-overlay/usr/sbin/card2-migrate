@@ -1,0 +1,100 @@
+#!/bin/sh
+# Copies folders from card 1 to card 2, the RG ARC-S's second SD card: the
+# deliberate step datapart never takes by itself. Card 1's files are read
+# where datapart keeps card 1 visible under card 2's folders (/mnt/.card1),
+# so what card 2 already hides can be copied too.
+#
+#   card2-migrate FOLDER...          what would be copied (nothing is written)
+#   card2-migrate --copy FOLDER...   copy it
+#
+# FOLDER is one of datapart's: Roms Bios Music Audiobooks Overlays Saves
+# .userdata/shared. A file card 2 already has is never overwritten: it is
+# left as it is and reported, as the same or as different. Each copied file
+# is compared with its source afterwards. Nothing on card 1 is changed or
+# deleted. Card 2 uses a folder it didn't have at boot from the next boot.
+set -u
+
+CARD1=/mnt/.card1
+CARD2=/mnt/SDCARD2
+MOUNT=/mnt/SDCARD
+FOLDERS="Roms Bios Music Audiobooks Overlays Saves .userdata/shared"
+
+die() {
+	echo "card2-migrate: $*" >&2
+	exit 1
+}
+
+copy=
+[ "${1:-}" = --copy ] && { copy=1; shift; }
+[ $# -gt 0 ] || die "usage: card2-migrate [--copy] FOLDER... (FOLDER: $FOLDERS)"
+grep -q " $CARD2 " /proc/mounts || die "no card 2 in use (datapart mounts it at boot)"
+grep -q " $CARD1 " /proc/mounts || die "card 1's view isn't mounted at $CARD1"
+
+for f in "$@"; do
+	case " $FOLDERS " in
+	*" $f "*) ;;
+	*) die "$f isn't one of: $FOLDERS" ;;
+	esac
+done
+
+list=/tmp/card2-migrate.$$
+trap 'rm -f $list' EXIT
+total_new=0 total_same=0 total_diff=0 total_bad=0
+for f in "$@"; do
+	src=$CARD1/$f
+	dst=$CARD2/$f
+	if [ ! -d "$src" ]; then
+		echo "$f: nothing on card 1"
+		continue
+	fi
+	(cd "$src" && find . -type f) | sed 's|^\./||' > $list
+	new=0 same=0 diff=0 bad=0
+	while read -r rel; do
+		s=$src/$rel
+		d=$dst/$rel
+		if [ -e "$d" ]; then
+			if cmp -s "$s" "$d"; then
+				same=$((same + 1))
+			else
+				diff=$((diff + 1))
+				if [ -n "$copy" ]; then
+					echo "  kept card 2's, which differs: $f/$rel"
+				else
+					echo "  would keep card 2's, which differs: $f/$rel"
+				fi
+			fi
+			continue
+		fi
+		new=$((new + 1))
+		if [ -z "$copy" ]; then
+			echo "  would copy: $f/$rel ($(wc -c < "$s") bytes)"
+			continue
+		fi
+		# Copied under a temporary name and renamed once it compares equal,
+		# so a copy cut short never looks like a finished one
+		mkdir -p "${d%/*}" &&
+			cp -p "$s" "$d.card2-migrate" &&
+			cmp -s "$s" "$d.card2-migrate" &&
+			mv "$d.card2-migrate" "$d" || {
+			rm -f "$d.card2-migrate"
+			bad=$((bad + 1))
+			echo "  FAILED: $f/$rel"
+		}
+	done < $list
+	if [ -n "$copy" ]; then
+		echo "$f: copied $((new - bad)), already on card 2 $same, different on card 2 (kept) $diff, failed $bad"
+		grep -q " $MOUNT/$f " /proc/mounts ||
+			echo "$f: card 2 uses it from the next boot"
+	else
+		echo "$f: would copy $new; already on card 2 $same; different on card 2 (would keep card 2's) $diff"
+	fi
+	total_new=$((total_new + new)) total_same=$((total_same + same))
+	total_diff=$((total_diff + diff)) total_bad=$((total_bad + bad))
+done
+sync
+if [ -z "$copy" ]; then
+	echo "Nothing written. To copy: card2-migrate --copy $*"
+else
+	echo "Card 1's files are all still there, hidden while card 2 is in; delete them from a PC once you're sure."
+fi
+[ $total_bad -eq 0 ]

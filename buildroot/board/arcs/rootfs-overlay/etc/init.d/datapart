@@ -16,9 +16,29 @@
 # them, and starts the moment it is done. `stop` unmounts it at shutdown.
 #
 # The label comes from /etc/default/datapart (DATA_LABEL=...), if there is one.
+#
+# A second card, in slot 2, is optional (card2, below): when one is in at
+# boot, its folders for games and saves are used in place of card 1's, folder
+# by folder, so a system card that fails loses none of the game side.
 
 CARD=/dev/mmcblk1
 MOUNT=/mnt/SDCARD
+CARD2=/dev/mmcblk2
+MOUNT2=/mnt/SDCARD2
+# Card 1 as it is, under whatever card 2 covers: the warning and card2-migrate
+# read it there
+CARD1_VIEW=/mnt/.card1
+# The folders card 2 may provide, each only if it has it. The game side:
+# TortOS's Roms (with their box art and achievement sets), Bios, Music,
+# Audiobooks, Overlays and Saves (battery saves), and .userdata/shared (save
+# states and the autosave, and library.db: favourites, play time, earned and
+# still-to-send achievements, core options). Never TortOS itself or
+# .userdata/arcs, which are this device's: its settings, Wi-Fi networks and
+# logins. card2-migrate's list is this one
+CARD2_FOLDERS="Roms Bios Music Audiobooks Overlays Saves .userdata/shared"
+# Touched on card 1 at each boot that uses card 2: saves and states on card 1
+# newer than it were written while card 2 was out
+CARD2_STAMP=$MOUNT/.plastron/card2-seen
 DATA_LABEL=TORTOS
 [ -r /etc/default/datapart ] && . /etc/default/datapart
 
@@ -88,11 +108,124 @@ create() {
 # flag is bit 1 of VolumeFlags, byte 106 of the boot sector: one od, so a
 # clean boot pays for reading one byte.
 repair() {
-	flags=$(od -An -tu1 -j106 -N1 $DATA)
+	dev=${1:-$DATA}
+	flags=$(od -An -tu1 -j106 -N1 $dev)
 	[ $(( flags & 2 )) -eq 0 ] && return
-	echo "datapart: $DATA was not unmounted cleanly; checking it" > /dev/kmsg
-	fsck.exfat -p $DATA > /dev/null 2>&1
+	echo "datapart: $dev was not unmounted cleanly; checking it" > /dev/kmsg
+	fsck.exfat -p $dev > /dev/null 2>&1
 	echo "datapart: fsck.exfat finished with status $?" > /dev/kmsg
+}
+
+# The same for a FAT card 2. Linux marks a FAT volume dirty while it is
+# mounted and clears the mark on a clean unmount: bit 0 of the boot sector's
+# state byte, 65 on FAT32 and 37 on FAT12/16 (FAT32 says so at byte 82)
+repair_fat() {
+	off=37
+	[ "$(dd if=$1 bs=1 skip=82 count=5 2> /dev/null)" = FAT32 ] && off=65
+	flags=$(od -An -tu1 -j$off -N1 $1)
+	[ $(( flags & 1 )) -eq 0 ] && return
+	echo "datapart: $1 was not unmounted cleanly; checking it" > /dev/kmsg
+	fsck.fat -a $1 > /dev/null 2>&1
+	echo "datapart: fsck.fat finished with status $?" > /dev/kmsg
+}
+
+# A card in slot 2, by its card-detect line (GPIO2_B2, active low), read
+# through debugfs: a card has to be waited for, as it appears a second or so
+# after the boot card (the slot's 800 ms card-detect delay, then the card's
+# start), and an empty slot must cost nothing. The MMC core names the line
+# "<device> cd" (drivers/mmc/core/slot-gpio.c), and gpiolib shows its raw
+# level, hi or lo, and ACTIVE LOW when inverted. Taken as a card if the line
+# can't be read, so a card is never missed for it
+card2_inserted() {
+	mounted=
+	grep -q " /sys/kernel/debug " /proc/mounts ||
+		{ mount -t debugfs none /sys/kernel/debug 2> /dev/null && mounted=1; }
+	line=$(grep 'fe2c0000\.mmc cd' /sys/kernel/debug/gpio 2> /dev/null)
+	[ -n "$mounted" ] && umount /sys/kernel/debug
+	case $line in
+	*" lo "*) level=0 ;;
+	*" hi "*) level=1 ;;
+	*) return 0 ;;
+	esac
+	case $line in
+	*"ACTIVE LOW"*) [ $level -eq 0 ] ;;
+	*) [ $level -eq 1 ] ;;
+	esac
+}
+
+# Card 2, if one is in at boot: never formatted, labelled or written by
+# this; exFAT or FAT only, repaired as card 1 is; mounted at MOUNT2, and each
+# of CARD2_FOLDERS it has bound over card 1's. Without it, nothing changes.
+card2() {
+	card2_inserted || return 0
+	n=0
+	until [ -e /sys/class/block/mmcblk2p1 ]; do
+		n=$((n + 1))
+		if [ $n -gt 40 ]; then
+			[ -e /sys/class/block/mmcblk2 ] &&
+				echo "datapart: card 2 has no partition 1; not used" > /dev/kmsg
+			return 0
+		fi
+		usleep 50000
+	done
+	# Never a plastron card: the same partitions as this one's
+	for p in /sys/class/block/mmcblk2p*; do
+		if grep -qE "^PARTNAME=(tortos|plastron-state)$" $p/uevent 2> /dev/null; then
+			echo "datapart: card 2 is a plastron card; not used. Take it out: the kernel can mount its root instead of this card's" > /dev/kmsg
+			return 0
+		fi
+	done
+	part2=${CARD2}p1
+	type=$(blkid -c /dev/null $part2 2> /dev/null | sed -n 's/.* TYPE="\([^"]*\)".*/\1/p')
+	case $type in
+	exfat) repair $part2; opts=noatime ;;
+	vfat) repair_fat $part2; opts=noatime,utf8,shortname=mixed ;;
+	*)
+		echo "datapart: card 2 is ${type:-unformatted}, not exFAT or FAT; not used" > /dev/kmsg
+		return 0
+		;;
+	esac
+	echo 2048 > /sys/block/mmcblk2/queue/read_ahead_kb
+	mount -t $type -o $opts $part2 $MOUNT2 || {
+		echo "datapart: card 2 ($type) would not mount; not used" > /dev/kmsg
+		return 0
+	}
+	mount --bind $MOUNT $CARD1_VIEW
+	card2_warn
+	used=
+	for f in $CARD2_FOLDERS; do
+		[ -d "$MOUNT2/$f" ] || continue
+		mkdir -p "$MOUNT/$f"
+		mount --bind "$MOUNT2/$f" "$MOUNT/$f" && used="$used $f"
+	done
+	echo "datapart: card 2 ($type, $(blkid -c /dev/null $part2 | sed -n 's/.* LABEL="\([^"]*\)".*/\1/p')) mounted at $MOUNT2; used for:${used:- nothing (none of its folders)}" > /dev/kmsg
+	mkdir -p "${CARD2_STAMP%/*}"
+	touch "$CARD2_STAMP"
+}
+
+# Saves and states written to card 1 while card 2 was out, now hidden under
+# card 2's: those newer than the last boot that used card 2, or, on card 2's
+# first, all of them. To the kernel's log and to card 1's own logs, which a
+# PC can read; card2-migrate copies them across
+card2_warn() {
+	clog=$MOUNT/.userdata/arcs/logs/card2.log
+	for f in Saves .userdata/shared; do
+		[ -d "$MOUNT2/$f" ] && [ -d "$MOUNT/$f" ] || continue
+		if [ -e "$CARD2_STAMP" ]; then
+			find "$MOUNT/$f" -type f -newer "$CARD2_STAMP" > /tmp/card2-new
+		else
+			find "$MOUNT/$f" -type f > /tmp/card2-new
+		fi
+		count=$(wc -l < /tmp/card2-new)
+		[ "$count" -gt 0 ] || continue
+		mkdir -p "${clog%/*}"
+		{
+			echo "$(date '+%Y-%m-%d %H:%M'): $count file(s) in card 1's $f were written while card 2 was out, and are hidden under card 2's $f. They are still on card 1. To copy them to card 2: card2-migrate $f (a dry run), then card2-migrate --copy $f. First of them:"
+			head -5 /tmp/card2-new | sed "s|^$MOUNT/|  |"
+		} >> "$clog"
+		echo "datapart: $count file(s) in card 1's $f were written while card 2 was out; hidden under card 2's. See .userdata/arcs/logs/card2.log" > /dev/kmsg
+	done
+	rm -f /tmp/card2-new
 }
 
 start() {
@@ -130,6 +263,21 @@ start() {
 	if [ -n "$new" ]; then
 		touch $MOUNT/.metadata_never_index
 	fi
+	card2
+}
+
+# Unmounted, tried every 50 ms for up to 3 s, as programs from the card take a
+# moment to go (stop, below)
+umount_wait() {
+	n=0
+	until umount "$1" 2>/dev/null; do
+		n=$((n + 1))
+		if [ $n -ge 60 ]; then
+			echo "datapart: $1 still in use after 3 s, left for the next boot to check" > /dev/kmsg
+			return 1
+		fi
+		usleep 50000
+	done
 }
 
 # At shutdown, after init's SIGTERM, as soon as nothing is using it. The
@@ -141,6 +289,15 @@ start() {
 # that it is left to the repair at the next boot.
 stop() {
 	grep -q " $MOUNT " /proc/mounts || return 0
+	# Card 2 first: its folders' binds, last bound first, then card 1's view
+	# and card 2 itself, so it is clean when it comes out
+	if grep -q " $MOUNT2 " /proc/mounts; then
+		for f in $(echo $CARD2_FOLDERS | tr ' ' '\n' | sed '1!G;h;$!d'); do
+			grep -q " $MOUNT/$f " /proc/mounts && umount_wait "$MOUNT/$f"
+		done
+		grep -q " $CARD1_VIEW " /proc/mounts && umount_wait $CARD1_VIEW
+		umount_wait $MOUNT2
+	fi
 	# A fresh seed for the next boot, now that the kernel's random numbers are
 	# long ready: only a seed made then is one the kernel can count on. The
 	# one written at boot counts only if the seed it found did, so without
