@@ -157,7 +157,7 @@ card2_inserted() {
 card2_refuse() {
 	echo "datapart: card 2 $*; not used" > /dev/kmsg
 	mkdir -p $MOUNT/.userdata/arcs/logs
-	echo "$(date '+%Y-%m-%d %H:%M'): card 2 $*; not used" >> $MOUNT/.userdata/arcs/logs/card2.log
+	echo "$(date -u '+%Y-%m-%d %H:%M UTC'): card 2 $*; not used" >> $MOUNT/.userdata/arcs/logs/card2.log
 }
 
 # What a system card's boot partition holds (extlinux.conf's, U-Boot's,
@@ -291,7 +291,7 @@ card2_warn() {
 		[ "$count" -gt 0 ] || continue
 		mkdir -p "${clog%/*}"
 		{
-			echo "$(date '+%Y-%m-%d %H:%M'): $count file(s) in card 1's $f were written while card 2 was out, and are hidden under card 2's $f. They are still on card 1. To copy them to card 2: card2-migrate $f (a dry run), then card2-migrate --copy $f. First of them:"
+			echo "$(date -u '+%Y-%m-%d %H:%M UTC'): $count file(s) in card 1's $f were written while card 2 was out, and are hidden under card 2's $f. They are still on card 1. To copy them to card 2: card2-migrate $f (a dry run), then card2-migrate --copy $f. First of them:"
 			head -5 /tmp/card2-new | sed "s|^$CARD1_VIEW/|  |"
 		} >> "$clog"
 		echo "datapart: $count file(s) in card 1's $f were written while card 2 was out; hidden under card 2's. See .userdata/arcs/logs/card2.log" > /dev/kmsg

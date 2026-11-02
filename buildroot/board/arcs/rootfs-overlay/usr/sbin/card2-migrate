@@ -6,12 +6,17 @@
 #
 #   card2-migrate FOLDER...          what would be copied (nothing is written)
 #   card2-migrate --copy FOLDER...   copy it (--copy may come anywhere)
+#   ... --newer                      also replace card 2's older copies
 #
 # FOLDER is one of datapart's: Roms Bios Music Audiobooks Overlays Saves
-# .userdata/shared. A file card 2 already has is never overwritten: it is
-# left as it is and reported, as the same or as different. Each copied file
-# is compared with its source afterwards. Nothing on card 1 is changed or
-# deleted. Card 2 uses a folder it didn't have at boot from the next boot.
+# .userdata/shared. A file card 2 already has is left as it is and reported,
+# as the same or as different, and if different, which card's is newer (by
+# its time). With --newer, a card-2 file older than card 1's is replaced by
+# card 1's, the older one moved first to card 2's
+# .card2-migrate/replaced-<date>-<pid>/ (a save made without card 2, newer
+# than card 2's copy of it). Each copied file is compared with its source
+# afterwards. Nothing on card 1 is changed or deleted. Card 2 uses a folder
+# it didn't have at boot from the next boot.
 #
 # Except TortOS's library.db (.userdata/shared/.tortos), a SQLite database
 # whose newest rows are in library.db-wal: never copied as files, which
@@ -33,12 +38,17 @@ die() {
 	exit 1
 }
 
-copy=
+copy= newer=
 for a in "$@"; do
 	shift
-	if [ "$a" = --copy ]; then copy=1; else set -- "$@" "$a"; fi
+	case $a in
+	--copy) copy=1 ;;
+	--newer) newer=1 ;;
+	*) set -- "$@" "$a" ;;
+	esac
 done
-[ $# -gt 0 ] || die "usage: card2-migrate [--copy] FOLDER... (FOLDER: $FOLDERS)"
+[ $# -gt 0 ] || die "usage: card2-migrate [--copy] [--newer] FOLDER... (FOLDER: $FOLDERS)"
+replaced=$CARD2/.card2-migrate/replaced-$(date -u +%Y%m%d-%H%M%S)-$$
 grep -q " $CARD2 " /proc/mounts || die "no card 2 in use (datapart mounts it at boot)"
 grep -q " $CARD1 " /proc/mounts || die "card 1's view isn't mounted at $CARD1"
 
@@ -54,9 +64,23 @@ if [ -n "$copy" ] && [ -n "$lib" ] && pidof tortos.elf diatom muse > /dev/null; 
 	die "TortOS has card 2's library.db open. Stop it first (/etc/init.d/tortos stop), and reboot afterwards"
 fi
 
+# $1 copied to $2 under a temporary name, renamed once it compares equal, so
+# a copy cut short never looks like a finished one. With $3, what $2 was is
+# moved there first, only once the copy is good
+put() {
+	mkdir -p "${2%/*}" &&
+		cp -p "$1" "$2.card2-migrate" &&
+		cmp -s "$1" "$2.card2-migrate" &&
+		{ [ -z "${3:-}" ] || { mkdir -p "${3%/*}" && mv "$2" "$3"; }; } &&
+		mv "$2.card2-migrate" "$2" || {
+		rm -f "$2.card2-migrate"
+		return 1
+	}
+}
+
 list=/tmp/card2-migrate.$$
 trap 'rm -f $list' EXIT
-total_new=0 total_same=0 total_diff=0 total_bad=0
+total_new=0 total_same=0 total_diff=0 total_rep=0 total_old=0 total_bad=0
 for f in "$@"; do
 	src=$CARD1/$f
 	dst=$CARD2/$f
@@ -67,48 +91,65 @@ for f in "$@"; do
 	# library.db and its sidecars are merged below, not copied
 	(cd "$src" && find . -type f) | sed 's|^\./||' |
 		grep -vxE '\.tortos/library\.db(-wal|-shm|-journal)?' > $list
-	new=0 same=0 diff=0 bad=0
+	new=0 copied=0 same=0 diff=0 rep=0 old=0 bad=0
 	while read -r rel; do
 		s=$src/$rel
 		d=$dst/$rel
 		if [ -e "$d" ]; then
 			if cmp -s "$s" "$d"; then
 				same=$((same + 1))
+				continue
+			fi
+			if [ "$s" -nt "$d" ]; then
+				which="card 1's is newer"
+			elif [ "$d" -nt "$s" ]; then
+				which="card 2's is newer"
 			else
-				diff=$((diff + 1))
-				if [ -n "$copy" ]; then
-					echo "  kept card 2's, which differs: $f/$rel"
+				which="the same time on both"
+			fi
+			if [ -n "$newer" ] && [ "$s" -nt "$d" ]; then
+				if [ -z "$copy" ]; then
+					rep=$((rep + 1))
+					echo "  would replace card 2's older copy with card 1's: $f/$rel"
+				elif put "$s" "$d" "$replaced/$f/$rel"; then
+					rep=$((rep + 1))
+					echo "  replaced card 2's older copy with card 1's: $f/$rel"
 				else
-					echo "  would keep card 2's, which differs: $f/$rel"
+					bad=$((bad + 1))
+					echo "  FAILED: $f/$rel (card 2's is where it was, or in $replaced/$f)"
 				fi
+				continue
+			fi
+			diff=$((diff + 1))
+			[ "$s" -nt "$d" ] && old=$((old + 1))
+			if [ -n "$copy" ]; then
+				echo "  kept card 2's, which differs ($which): $f/$rel"
+			else
+				echo "  would keep card 2's, which differs ($which): $f/$rel"
 			fi
 			continue
 		fi
 		new=$((new + 1))
 		if [ -z "$copy" ]; then
 			echo "  would copy: $f/$rel ($(wc -c < "$s") bytes)"
-			continue
-		fi
-		# Copied under a temporary name and renamed once it compares equal,
-		# so a copy cut short never looks like a finished one
-		mkdir -p "${d%/*}" &&
-			cp -p "$s" "$d.card2-migrate" &&
-			cmp -s "$s" "$d.card2-migrate" &&
-			mv "$d.card2-migrate" "$d" || {
-			rm -f "$d.card2-migrate"
+		elif put "$s" "$d"; then
+			copied=$((copied + 1))
+		else
 			bad=$((bad + 1))
 			echo "  FAILED: $f/$rel"
-		}
+		fi
 	done < $list
 	if [ -n "$copy" ]; then
-		echo "$f: copied $((new - bad)), already on card 2 $same, different on card 2 (kept) $diff, failed $bad"
+		echo "$f: copied $copied, replaced $rep, already on card 2 $same, different on card 2 (kept) $diff, failed $bad"
 		grep -q " $MOUNT/$f " /proc/mounts ||
 			echo "$f: card 2 uses it from the next boot"
 	else
-		echo "$f: would copy $new; already on card 2 $same; different on card 2 (would keep card 2's) $diff"
+		echo "$f: would copy $new; would replace $rep; already on card 2 $same; different on card 2 (would keep card 2's) $diff"
 	fi
 	total_new=$((total_new + new)) total_same=$((total_same + same))
-	total_diff=$((total_diff + diff)) total_bad=$((total_bad + bad))
+	total_diff=$((total_diff + diff)) total_rep=$((total_rep + rep))
+	total_old=$((total_old + old))
+	total_bad=$((total_bad + bad))
 	[ "$f" = .userdata/shared ] && [ -e "$src/$LIB" ] || continue
 	echo "$f/$LIB: merged, not copied:"
 	if [ -z "$copy" ]; then
@@ -124,9 +165,12 @@ for f in "$@"; do
 done
 sync
 if [ -z "$copy" ]; then
-	echo "Nothing written. To copy: card2-migrate --copy $*"
+	echo "Nothing written. To copy: card2-migrate --copy ${newer:+--newer }$*"
+	[ $total_old -gt 0 ] &&
+		echo "To also replace card 2's copies where card 1's is newer ($total_old): add --newer"
 else
 	echo "Card 1's files are all still there, hidden while card 2 is in; delete them from a PC once you're sure."
+	[ $total_rep -gt 0 ] && echo "Card 2's older copies that were replaced: $replaced"
 	[ -n "$lib" ] && echo "Reboot now (reboot), so TortOS starts with the merged library.db."
 fi
 [ $total_bad -eq 0 ]
