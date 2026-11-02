@@ -153,9 +153,39 @@ card2_inserted() {
 	esac
 }
 
+# Card 2 not used, and why: to the kernel's log and card 1's card2.log
+card2_refuse() {
+	echo "datapart: card 2 $*; not used" > /dev/kmsg
+	mkdir -p $MOUNT/.userdata/arcs/logs
+	echo "$(date '+%Y-%m-%d %H:%M'): card 2 $*; not used" >> $MOUNT/.userdata/arcs/logs/card2.log
+}
+
+# What a system card's boot partition holds (extlinux.conf's, U-Boot's,
+# ROCKNIX's KERNEL and SYSTEM, a kernel and its device trees): any of these
+# in card 2's partition 1 and it's refused. FAT and exFAT match them
+# whatever their case
+CARD2_SYSTEM_FILES="extlinux boot.scr boot.ini KERNEL SYSTEM Image device_trees dtbs"
+
+# Whether card 2 has FOLDER (a path under MOUNT2) with exactly that name, a
+# part at a time: FAT and exFAT ignore case, so a ROCKNIX boot partition's
+# "overlays" (device-tree overlays) would otherwise be taken for Overlays
+card2_has() {
+	d=$MOUNT2
+	rest=$1
+	while [ -n "$rest" ]; do
+		part=${rest%%/*}
+		[ "$part" = "$rest" ] && rest= || rest=${rest#*/}
+		ls -1A "$d" 2> /dev/null | grep -qxF -- "$part" || return 1
+		d=$d/$part
+	done
+	[ -d "$d" ]
+}
+
 # Card 2, if one is in at boot: never formatted, labelled or written by
-# this; exFAT or FAT only, repaired as card 1 is; mounted at MOUNT2, and each
-# of CARD2_FOLDERS it has bound over card 1's. Without it, nothing changes.
+# this; exFAT or FAT only, one partition, not a system card (all checked
+# before any repair or read-write mount); repaired as card 1 is; mounted at
+# MOUNT2, and each of CARD2_FOLDERS it has bound over card 1's. Without it,
+# nothing changes.
 card2() {
 	card2_inserted || return 0
 	echo "datapart: card 2 seen" > /dev/kmsg
@@ -172,34 +202,65 @@ card2() {
 	# Never a plastron card: the same partitions as this one's
 	for p in /sys/class/block/mmcblk2p*; do
 		if grep -qE "^PARTNAME=(tortos|plastron-state)$" $p/uevent 2> /dev/null; then
-			echo "datapart: card 2 is a plastron card; not used. Take it out: the kernel can mount its root instead of this card's" > /dev/kmsg
+			card2_refuse "is a plastron card (take it out: the kernel can mount its root instead of this card's)"
 			return 0
 		fi
 	done
+	# One partition, as a games card has: a second means a system card
+	# (a ROCKNIX card in slot 2 was taken for one, 2026-11-02)
+	if [ -e /sys/class/block/mmcblk2p2 ]; then
+		card2_refuse "looks like a system card (more than one partition)"
+		return 0
+	fi
 	part2=${CARD2}p1
-	type=$(blkid -c /dev/null $part2 2> /dev/null | sed -n 's/.* TYPE="\([^"]*\)".*/\1/p')
+	id=$(blkid -c /dev/null $part2 2> /dev/null)
+	type=$(echo "$id" | sed -n 's/.* TYPE="\([^"]*\)".*/\1/p')
+	label=$(echo "$id" | sed -n 's/.* LABEL="\([^"]*\)".*/\1/p')
 	case $type in
-	exfat) repair $part2; opts=noatime ;;
-	vfat) repair_fat $part2; opts=noatime,utf8,shortname=mixed ;;
+	exfat) opts=noatime ;;
+	vfat) opts=noatime,utf8,shortname=mixed ;;
 	*)
-		echo "datapart: card 2 is ${type:-unformatted}, not exFAT or FAT; not used" > /dev/kmsg
+		card2_refuse "is ${type:-unformatted}, not exFAT or FAT"
 		return 0
 		;;
 	esac
+	# A boot partition's label: ROCKNIX's, plastron's (ARCSBOOT, PX2BOOT,
+	# BRICKBOOT) and the like
+	case $(echo "$label" | tr a-z A-Z) in
+	ROCKNIX* | *BOOT* | EFI | SYSTEM | BATOCERA* | KNULLI* | MUOS* | LAKKA*)
+		card2_refuse "looks like a system card (boot partition $label)"
+		return 0
+		;;
+	esac
+	# And what a boot partition holds, looked at read-only
+	mount -t $type -o ro $part2 $MOUNT2 || {
+		card2_refuse "($type) would not mount"
+		return 0
+	}
+	for f in $CARD2_SYSTEM_FILES; do
+		[ -e "$MOUNT2/$f" ] || continue
+		umount $MOUNT2
+		card2_refuse "looks like a system card (its ${label:-unlabelled} partition has $f)"
+		return 0
+	done
+	umount $MOUNT2
+	case $type in
+	exfat) repair $part2 ;;
+	vfat) repair_fat $part2 ;;
+	esac
 	echo 2048 > /sys/block/mmcblk2/queue/read_ahead_kb
 	mount -t $type -o $opts $part2 $MOUNT2 || {
-		echo "datapart: card 2 ($type) would not mount; not used" > /dev/kmsg
+		card2_refuse "($type) would not mount"
 		return 0
 	}
 	mount --bind $MOUNT $CARD1_VIEW
 	used=
 	for f in $CARD2_FOLDERS; do
-		[ -d "$MOUNT2/$f" ] || continue
+		card2_has "$f" || continue
 		mkdir -p "$MOUNT/$f"
 		mount --bind "$MOUNT2/$f" "$MOUNT/$f" && used="$used $f"
 	done
-	label=$(blkid -c /dev/null $part2 | sed -n 's/.* LABEL="\([^"]*\)".*/, \1/p')
-	echo "datapart: card 2 ($type$label) mounted at $MOUNT2; used for:${used:- nothing (none of its folders)}" > /dev/kmsg
+	echo "datapart: card 2 ($type${label:+, $label}) mounted at $MOUNT2; used for:${used:- nothing (none of its folders)}" > /dev/kmsg
 	# The warning off the boot's path (0.16-0.18 s with cold caches,
 	# 2026-11-02): card 1 stays readable at CARD1_VIEW, and the stamp is
 	# moved on only once the scan has read it
@@ -217,7 +278,7 @@ card2() {
 card2_warn() {
 	clog=$MOUNT/.userdata/arcs/logs/card2.log
 	for f in Saves .userdata/shared; do
-		[ -d "$MOUNT2/$f" ] && [ -d "$CARD1_VIEW/$f" ] || continue
+		card2_has "$f" && [ -d "$CARD1_VIEW/$f" ] || continue
 		# Not SQLite's sidecars: library.db's -shm is rewritten by merely
 		# reading it (card2-migrate's dry run), and its rows are in
 		# library.db itself once closed
