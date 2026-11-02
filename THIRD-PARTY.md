@@ -109,23 +109,17 @@ Diatom's.
 - **The kernel config**: ROCKNIX's for the RK3566
   (`devices/RK3566/linux/linux.aarch64.conf`), which
   `scripts/kernel-config.sh` starts from.
-- **The bootloader**, `buildroot/board/arcs/bootloader`: ROCKNIX 20260901's
-  released RK3566 bootloader, taken from its card image unchanged
-  (`idbloader.bin`, `uboot.itb`; their sha256 in `SHA256SUMS` there). In
-  it: **U-Boot** v2026.01 (GPL-2.0-or-later), https://u-boot.org, built
-  with ROCKNIX's three RK3566 patches (`devices/RK3566/packages/
-  u-boot-Generic/patches` in ROCKNIX's tree; one by Chris Morgan), and
-  from **Rockchip's rkbin** (Rockchip's binary license,
-  https://github.com/rockchip-linux/rkbin) the BL31
-  (`rk3568_bl31_v1.45.elf`) and the DDR init
-  (`rk3568_ddr_1056MHz_v1.23.bin`), closed and redistributed as rkbin
-  allows. Its sources: U-Boot's tag v2026.01, ROCKNIX's patches and
-  package (https://github.com/ROCKNIX/distribution at 20260901), and
-  rkbin. plastron's own build from those same sources is
-  `make arcs-bootloader` (`scripts/build-arcs-bootloader.sh`, the same patches
-  in `buildroot/board/arcs/u-boot/patches`, plus `sources/`, U-Boot's
-  `rk3566-anbernic-rg353p-u-boot.dtsi` adapted to the ARC-S, same license);
-  images carry ROCKNIX's until it's proven.
+- **The bootloader**, `buildroot/board/arcs/bootloader`: built here by
+  `make arcs-bootloader` (`scripts/build-arcs-bootloader.sh`) as ROCKNIX 20260901
+  builds its RK3566 one: **U-Boot** v2026.01 (GPL-2.0-or-later),
+  https://u-boot.org, with ROCKNIX's three patches
+  (`buildroot/board/arcs/u-boot/patches`; one by Chris Morgan, two carrying no
+  author in ROCKNIX's tree), `buildroot/board/arcs/u-boot/arcs.config`, and
+  `sources/`, U-Boot's `rk3566-anbernic-rg353p-u-boot.dtsi` adapted to the ARC-S,
+  same license; and from **Rockchip's rkbin** (Rockchip's binary license,
+  https://github.com/rockchip-linux/rkbin) the BL31 (`rk3568_bl31_v1.45.elf`) and
+  the DDR init (`rk3568_ddr_1056MHz_v1.23.bin`), closed and redistributed as rkbin
+  allows, at the commit ROCKNIX pins.
 - **Firmware built into the kernel**: Realtek's firmware for the RTL8821CS's
   Wi-Fi (`rtw88/rtw8821c_fw.bin`) and Bluetooth (`rtl_bt/rtl8821cs_fw.bin`
   and its config, `rtl_bt/rtl8821cs_config.bin`, which linux-firmware makes

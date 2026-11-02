@@ -22,9 +22,9 @@ E2FSPROGS_FAKE_TIME=${SOURCE_DATE_EPOCH:-0} "$HOST_DIR/sbin/mkfs.ext4" -q -F -L 
 	-E hash_seed=6a1e7a5c-0a2c-4b6e-9a3c-617263737374 "$BINARIES_DIR/state.ext4"
 support/scripts/genimage.sh -c "$BOARD_DIR/genimage.cfg"
 
-dd if="$BINARIES_DIR/sdcard.img" of="$BINARIES_DIR/arcs-bootloader-20260901.bin" \
+dd if="$BINARIES_DIR/sdcard.img" of="$BINARIES_DIR/arcs-bootloader.bin" \
 	bs=512 skip=64 count=32704 status=none
 (cd "$BINARIES_DIR" && sha256sum -c "$BOARD_DIR/bootloader/region.sha256") || {
-	echo "sdcard.img: sectors 64-32767 differ from ROCKNIX 20260901's" >&2
+	echo "sdcard.img: sectors 64-32767 differ from make arcs-bootloader's" >&2
 	exit 1
 }

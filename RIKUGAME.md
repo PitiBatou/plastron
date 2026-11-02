@@ -4,8 +4,8 @@ This is the `arc-s` branch of plastron, part of RikuGame (陸亀,
 "tortoise"), a port of TortOS, diatom and plastron to the Anbernic RG ARC-S
 (Rockchip RK3566). It adds a third device beside the GKD Pixel 2 and the
 TrimUI Brick: `buildroot/configs/arcs_defconfig`, `buildroot/board/arcs/`
-(kernel config and patches, ROCKNIX's bootloader, the card layout, the
-system's scripts), and `scripts/update-arcs-card.sh` and
+(kernel config and patches, the bootloader built as ROCKNIX builds it, the
+card layout, the system's scripts), and `scripts/update-arcs-card.sh` and
 `scripts/deploy-arcs-boot.sh`. `make arcs` builds its card image.
 
 ## TortOS updates within a version

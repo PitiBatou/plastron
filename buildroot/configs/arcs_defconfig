@@ -128,7 +128,7 @@ BR2_PACKAGE_ALSA_UTILS_APLAY=y
 
 # Images: a squashfs root, as on the Pixel 2, read-only (no remount; dropbear's
 # host key then lives in RAM), LZ4 in 256 KB blocks, a FAT boot partition with
-# extlinux.conf, and one card image with ROCKNIX's bootloader (see genimage.cfg).
+# extlinux.conf, and one card image with our bootloader (see genimage.cfg).
 # An ext4 one too, as the Pixel 2 builds, for a root written by hand
 BR2_TARGET_ROOTFS_SQUASHFS=y
 BR2_TARGET_ROOTFS_SQUASHFS4_LZ4=y
