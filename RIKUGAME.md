@@ -8,6 +8,37 @@ TrimUI Brick: `buildroot/configs/arcs_defconfig`, `buildroot/board/arcs/`
 system's scripts), and `scripts/update-arcs-card.sh` and
 `scripts/deploy-arcs-boot.sh`. `make arcs` builds its card image.
 
+## The second SD card
+
+The ARC-S's second slot is optional. A games card in it at boot (exFAT or
+FAT32, one partition) is mounted at `/mnt/SDCARD2`, and each of its folders
+`Roms`, `Bios`, `Music`, `Audiobooks`, `Overlays`, `Saves` and
+`.userdata/shared` that it has (by exact name) is bind-mounted over the
+system card's, so TortOS and diatom see the same paths and need no
+changes. `.userdata/arcs` (this device's settings) stays on the system card.
+Without a card 2 nothing changes. All of it is in
+`buildroot/board/arcs/rootfs-overlay/etc/init.d/datapart`:
+
+- Card 2 is never formatted or written by datapart beyond the same
+  dirty-flag repair as the system card (`fsck.exfat`, or `fsck.fat` from
+  dosfstools for FAT32).
+- A system card in slot 2 is refused before any repair or read-write mount:
+  a plastron card, more than one partition, a boot partition's label, or a
+  boot partition's files seen in a read-only look. The reason goes to the
+  kernel log and `.userdata/arcs/logs/card2.log`.
+- Saves and states written to the system card while card 2 was out are
+  reported there too (a background scan, off the boot's path).
+- At shutdown the binds come off first, then card 2, then the system card.
+
+Moving data is deliberate: `card2-migrate` (`usr/sbin/`) copies folders
+from the system card to card 2, a dry run unless given `--copy`, never
+overwriting unless `--newer` is given (card 2's older copy is moved aside
+first). TortOS's `library.db` is a SQLite database in WAL mode, so it is
+never copied as files: `card2-libmerge` (`buildroot/package/card2-libmerge`,
+C on the image's sqlite) merges it row by row, play sessions added,
+favourites and achievements unioned (sent over pending), settings keeping
+card 2's, after saving both whole to `.userdata/arcs/library-merge-*`.
+
 ## About this project
 
 RikuGame was built with AI assistance throughout: the code, kernel and build
