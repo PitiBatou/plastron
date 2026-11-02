@@ -123,8 +123,9 @@ Diatom's.
   package (https://github.com/ROCKNIX/distribution at 20260901), and
   rkbin. plastron's own build from those same sources is
   `make arcs-bootloader` (`scripts/build-arcs-bootloader.sh`, the same patches
-  in `buildroot/board/arcs/u-boot/patches`); images carry ROCKNIX's until it's
-  proven.
+  in `buildroot/board/arcs/u-boot/patches`, plus `sources/`, U-Boot's
+  `rk3566-anbernic-rg353p-u-boot.dtsi` adapted to the ARC-S, same license);
+  images carry ROCKNIX's until it's proven.
 - **Firmware built into the kernel**: Realtek's firmware for the RTL8821CS's
   Wi-Fi (`rtw88/rtw8821c_fw.bin`) and Bluetooth (`rtl_bt/rtl8821cs_fw.bin`
   and its config, `rtl_bt/rtl8821cs_config.bin`, which linux-firmware makes

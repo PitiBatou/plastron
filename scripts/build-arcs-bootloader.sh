@@ -45,6 +45,7 @@ mkdir -p "$SRC"
 tar -C "$SRC" --strip-components=1 -xzf "/work/dl/u-boot-$UBOOT_VERSION.tar.gz"
 cd "$SRC"
 for p in "$BOARD"/patches/*.patch; do patch -p1 -s --batch < "$p"; done
+cp -R "$BOARD"/sources/. .
 
 export CROSS_COMPILE=$CROSS ARCH=arm64 SOURCE_DATE_EPOCH=$UBOOT_EPOCH
 make -s anbernic-rgxx3-rk3566_defconfig
