@@ -109,6 +109,14 @@ start() {
 		mkdir -p /run/dbus
 		daemon dbus dbus-daemon --system --nofork --nopidfile
 	fi
+	# bluetoothd gives up at once if the bus isn't listening yet ("Unable
+	# to get on D-Bus", seen at boot 2026-11-02, hci0 already attached so
+	# nothing waited), and TortOS's Bluetooth row then waits on bluetoothctl
+	# every refresh. Up to 3 s for dbus's socket
+	for i in $(seq 1 60); do
+		[ -S $RUN/dbus/system_bus_socket ] && break
+		usleep 50000
+	done
 	attach || return 1
 	radio 1
 	hciconfig hci0 up || return 1
