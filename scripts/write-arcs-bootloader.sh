@@ -12,8 +12,9 @@
 # the area's exact size. As in update-arcs-card.sh, it checks the card is one of
 # ours by the partition UUIDs and the boot partition's label, and refuses
 # otherwise, or if anything on it is mounted. But every ARC-S card has those
-# UUIDs, so it can't tell a spare from the main card: read the size and serial
-# it shows. The writing needs root: it asks for it with sudo.
+# UUIDs, so it can't tell a spare from the main card, and the serial lsblk gives
+# is the USB reader's, the same for every card: go by the size it shows. The
+# writing needs root: it asks for it with sudo.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -59,11 +60,11 @@ done
 	die "$FILE isn't the area's size ($((COUNT * 512)) bytes)"
 want=$(sha256sum < "$FILE" | cut -d' ' -f1)
 
-serial=$(lsblk -dno SERIAL "$CARD" | tr -d ' ')
+size=$(lsblk -dno SIZE "$CARD" | tr -d ' ')
 now=$(sudo dd if="$CARD" bs=512 skip=$FIRST count=$COUNT status=none | sha256sum | cut -d' ' -f1)
 [ "$now" = $ROCKNIX_SHA256 ] && on_card="ROCKNIX 20260901's" || on_card="not ROCKNIX's"
 
-echo "Card: $CARD, $(lsblk -dno MODEL,SIZE "$CARD" | tr -s ' '), serial ${serial:-unknown}"
+echo "Card: $CARD, size $size (is that the card you mean?)"
 lsblk -o NAME,SIZE,LABEL,PARTUUID "$CARD"
 echo
 echo "On the card now: $now ($on_card)"
@@ -74,7 +75,7 @@ read -r answer
 [ "$answer" = yes ] || die "nothing written"
 
 mkdir -p "$BACKUPS"
-backup=$BACKUPS/${serial:-card}-$(date +%Y%m%d-%H%M%S).bin
+backup=$BACKUPS/$size-$(date +%Y%m%d-%H%M%S).bin
 sudo dd if="$CARD" bs=512 skip=$FIRST count=$COUNT status=none > "$backup"
 [ "$(sha256sum < "$backup" | cut -d' ' -f1)" = "$now" ] || die "the backup doesn't match the card; nothing written"
 echo "Saved what was there: $backup"

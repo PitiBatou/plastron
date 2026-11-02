@@ -64,6 +64,6 @@ dd if="$WORK/u-boot.itb" of="$WORK/region.bin" bs=512 seek=16320 conv=notrunc st
 # The measure of it, run on the device (scripts/arcs-boottime.c)
 "${CROSS}gcc" -O2 -static -o "$WORK/arcs-boottime" /src/scripts/arcs-boottime.c
 
-grep -E '^CONFIG_(BOOTDELAY|OF_LIST|DEFAULT_DEVICE_TREE)=' .config
+grep -E '^CONFIG_(BOOTDELAY|BOOTSTAGE|BOOTSTAGE_FDT|BOOTSTAGE_RECORD_COUNT|OF_LIST|DEFAULT_DEVICE_TREE)=' .config
 ls -l "$WORK/idbloader.img" "$WORK/u-boot.itb"
 sha256sum "$WORK/region.bin"
