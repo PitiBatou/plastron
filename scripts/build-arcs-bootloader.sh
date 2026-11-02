@@ -8,7 +8,8 @@
 #
 # Output in /work/arcs-bootloader: idbloader.img, u-boot.itb, region.bin (the
 # card's sectors 64-32767 as they should be, for scripts/write-arcs-bootloader.sh)
-# and arcs-boottime.
+# and arcs-boottime. With DIAG=1, the same with board/arcs/u-boot/diag's extra
+# bootstage marks, in /work/arcs-bootloader-diag: for measuring, never shipped.
 set -eu
 
 UBOOT_VERSION=v2026.01
@@ -24,7 +25,7 @@ DDR_SHA256=20e4bb076847bd019fcdeb7bdc15bd249890f07ecc76e9937101f22e50950982
 UBOOT_EPOCH=1793577600
 BOARD=/src/buildroot/board/arcs/u-boot
 CROSS=/work/output-arcs/host/bin/aarch64-linux-
-WORK=/work/arcs-bootloader
+WORK=/work/arcs-bootloader${DIAG:+-diag}
 SRC=$WORK/u-boot-$UBOOT_VERSION
 
 [ -x "${CROSS}gcc" ] || { echo "no toolchain at $CROSS: run make arcs first" >&2; exit 1; }
@@ -46,6 +47,7 @@ tar -C "$SRC" --strip-components=1 -xzf "/work/dl/u-boot-$UBOOT_VERSION.tar.gz"
 cd "$SRC"
 for p in "$BOARD"/patches/*.patch; do patch -p1 -s --batch < "$p"; done
 cp -R "$BOARD"/sources/. .
+[ -z "${DIAG:-}" ] || patch -p1 -s --batch < "$BOARD/diag/bootstage-marks.patch"
 
 export CROSS_COMPILE=$CROSS ARCH=arm64 SOURCE_DATE_EPOCH=$UBOOT_EPOCH
 make -s anbernic-rgxx3-rk3566_defconfig

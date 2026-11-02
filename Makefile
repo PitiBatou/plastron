@@ -22,7 +22,7 @@ SOURCES := -v $(TORTOS_SRC):/tortos:ro -v $(DIATOM_SRC):/diatom:ro -v $(TORTOS_V
 	$(if $(wildcard $(TORTOS_SS_ENV)),-v $(TORTOS_SS_ENV):/tortos-ss.env:ro)
 DOCKER_RUN := docker run --rm -t -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE)
 
-.PHONY: all builder volume image base arcs brick brick-inputs brick-kernel brick-bootloader brick-probe bootloader arcs-bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick third-party
+.PHONY: all builder volume image base arcs brick brick-inputs brick-kernel brick-bootloader brick-probe bootloader arcs-bootloader arcs-bootloader-diag shell linux-rebuild copy-out clean-output release release-pixel2 release-brick third-party
 
 all: image
 
@@ -129,6 +129,15 @@ arcs-bootloader: builder volume
 	docker run --rm -v $(VOLUME):/work -v $(CURDIR)/out:/out --user root $(IMAGE) \
 		sh -c 'cp /work/arcs-bootloader/region.bin /out/arcs-bootloader.bin && cp /work/arcs-bootloader/arcs-boottime /out/ && chown $(shell id -u):$(shell id -g) /out/arcs-bootloader.bin /out/arcs-boottime'
 	@ls -l out/arcs-bootloader.bin
+
+# The same with extra bootstage marks, into out/arcs-bootloader-diag.bin, for
+# measuring its way to the kernel. Never shipped.
+arcs-bootloader-diag: builder volume
+	docker run --rm -t -e DIAG=1 -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE) sh /src/scripts/build-arcs-bootloader.sh
+	mkdir -p out
+	docker run --rm -v $(VOLUME):/work -v $(CURDIR)/out:/out --user root $(IMAGE) \
+		sh -c 'cp /work/arcs-bootloader-diag/region.bin /out/arcs-bootloader-diag.bin && chown $(shell id -u):$(shell id -g) /out/arcs-bootloader-diag.bin'
+	@ls -l out/arcs-bootloader-diag.bin
 
 # Rebuild just the kernel after changing its config, patches or device tree
 linux-rebuild: builder volume
