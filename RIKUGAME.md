@@ -8,6 +8,18 @@ TrimUI Brick: `buildroot/configs/arcs_defconfig`, `buildroot/board/arcs/`
 system's scripts), and `scripts/update-arcs-card.sh` and
 `scripts/deploy-arcs-boot.sh`. `make arcs` builds its card image.
 
+## TortOS updates within a version
+
+plastron's `/etc/init.d/tortos` (shared with the Pixel 2 and the Brick)
+copies the image's TortOS onto the card only when the card has none or an
+older version. On the ARC-S, a rebuilt TortOS or diatom with the same
+version reaches the card too: `board/arcs/post-build.sh` hashes the image's
+`TortOS/` folder into `TortOS/BUILD`, and `/etc/init.d/tortos-stamp`
+(`board/arcs/tortos-overlay`, run just before it) removes the card's
+`launch.sh` when the versions match and the stamps don't, so the shared
+script copies TortOS as onto a card with none. Only TortOS's own files are
+copied; other versions are left to the shared script's rule.
+
 ## The second SD card
 
 The ARC-S's second slot is optional. A games card in it at boot (exFAT or
