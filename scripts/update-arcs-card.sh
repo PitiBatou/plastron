@@ -1,6 +1,7 @@
 #!/bin/sh
 # Updates an RG ARC-S card in place from the last make arcs, on the PC, with
-# the card in a reader: the root filesystem to partition 2, and on the boot
+# the card in a reader: the root filesystem (squashfs, only its own length, as
+# what's after it in the partition is never read) to partition 2, and on the boot
 # partition (1) only the kernel, the device tree and extlinux.conf. Nothing
 # else on the card changes: not the partition table, not the bootloader, not
 # the other files on the boot partition (the battery log), not the data
@@ -53,28 +54,28 @@ fi
 mkdir -p "$OUT"
 docker run --rm -v "$VOLUME":/work:ro -v "$PWD/$OUT":/out --user root "$IMAGE" \
 	sh -c "cd /work/output-arcs/images &&
-		cp Image $DTB extlinux.conf /out/ && cp -L rootfs.ext4 /out/rootfs.ext4 &&
-		chown $(id -u):$(id -g) /out/Image /out/$DTB /out/extlinux.conf /out/rootfs.ext4"
+		cp Image $DTB extlinux.conf rootfs.squashfs /out/ &&
+		chown $(id -u):$(id -g) /out/Image /out/$DTB /out/extlinux.conf /out/rootfs.squashfs"
 
-root_size=$(stat -c %s "$OUT/rootfs.ext4")
+root_size=$(stat -c %s "$OUT/rootfs.squashfs")
 p2_size=$(lsblk -bdno SIZE "$P2")
 [ "$root_size" -le "$p2_size" ] ||
-	die "rootfs.ext4 ($root_size bytes) is bigger than $P2 ($p2_size bytes)"
+	die "rootfs.squashfs ($root_size bytes) is bigger than $P2 ($p2_size bytes)"
 
 echo "Card: $CARD, $(lsblk -dno MODEL,SIZE "$CARD" | tr -s ' ')"
 lsblk -o NAME,SIZE,LABEL,PARTUUID "$CARD"
 echo
-echo "Will write rootfs.ext4 ($root_size bytes) over $P2, and Image, $DTB"
+echo "Will write rootfs.squashfs ($root_size bytes) over $P2, and Image, $DTB"
 echo "and extlinux.conf onto $P1. Nothing else changes."
 printf 'Type yes to go on: '
 read -r answer
 [ "$answer" = yes ] || die "nothing written"
 
 # The root, then read back to check it
-sudo dd if="$OUT/rootfs.ext4" of="$P2" bs=4M conv=fsync status=progress
-want=$(sha256sum < "$OUT/rootfs.ext4" | cut -d' ' -f1)
+sudo dd if="$OUT/rootfs.squashfs" of="$P2" bs=4M conv=fsync status=progress
+want=$(sha256sum < "$OUT/rootfs.squashfs" | cut -d' ' -f1)
 got=$(sudo head -c "$root_size" "$P2" | sha256sum | cut -d' ' -f1)
-[ "$got" = "$want" ] || die "$P2 doesn't read back as rootfs.ext4"
+[ "$got" = "$want" ] || die "$P2 doesn't read back as rootfs.squashfs"
 echo "rootfs: OK"
 
 # The three boot files, each checked on the card before it's unmounted
