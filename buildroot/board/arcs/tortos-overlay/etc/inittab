@@ -15,6 +15,9 @@
 # The data partition (games, saves, the random seed): made and formatted on
 # a new card's first boot, then checked and mounted at /mnt/SDCARD
 ::sysinit:/etc/init.d/datapart start
+# A rebuilt TortOS with the same version copied onto the card too: the
+# script takes away the card's launch.sh for the next line (see it)
+::sysinit:/etc/init.d/tortos-stamp
 # TortOS, in the background (see the script)
 ::sysinit:/etc/init.d/tortos start
 ::sysinit:/bin/mkdir -p /run/lock/subsys

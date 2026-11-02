@@ -1,0 +1,28 @@
+#!/bin/sh
+# A rebuilt TortOS or diatom onto the card, on the RG ARC-S, when its version
+# is unchanged. /etc/init.d/tortos (plastron's, shared with the Pixel 2 and
+# the Brick) copies the image's TortOS onto the card only when the card has
+# none or an older version, so a development image with the same version
+# never reached the card without TortOS/launch.sh deleted by hand.
+#
+# The build hashes the image's TortOS/ folder into TortOS/BUILD, which the
+# copy takes onto the card with the rest, and into BUILD below
+# (board/arcs/post-build.sh). When the card's version is the image's and its
+# BUILD isn't, launch.sh goes, and /etc/init.d/tortos, run next by init,
+# copies TortOS as it does for a card with none: only TortOS's own files and
+# the image's empty folders, never .userdata, Saves' or Roms' files, or
+# TortOS's own state (.last, .playing). Any other version is left to it, so
+# a newer TortOS copied by hand is never replaced. Builtins only: it runs at
+# every boot.
+CARD=/mnt/SDCARD/TortOS
+BUILD=
+VERSION=
+
+[ -n "$BUILD" ] && [ -f $CARD/launch.sh ] && [ -f $CARD/VERSION ] || exit 0
+read -r v < $CARD/VERSION
+[ "$v" = "$VERSION" ] || exit 0
+b=
+[ -f $CARD/BUILD ] && read -r b < $CARD/BUILD
+[ "$b" = "$BUILD" ] && exit 0
+echo "tortos-stamp: the image's TortOS $VERSION is another build (${b:-none} on the card, $BUILD here); copying it" > /dev/kmsg
+rm -f $CARD/launch.sh

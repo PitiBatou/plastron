@@ -50,6 +50,22 @@ if [ -f "$INIT" ] && [ -f "$SEED_VERSION" ]; then
 	grep "^SEED_V=" "$INIT"
 fi
 
+# This build's TortOS, as a hash of the image's TortOS/ folder (every file,
+# by name and content), into TortOS/BUILD, which goes onto the card with it,
+# and into /etc/init.d/tortos-stamp with the version, which a boot compares
+# with the card's: a rebuild with the same version is copied over too
+# (tortos-overlay/etc/init.d/tortos-stamp)
+STAMP=$TARGET_DIR/etc/init.d/tortos-stamp
+SEED_TORTOS=$TARGET_DIR/usr/share/tortos/card/TortOS
+if [ -f "$STAMP" ] && [ -f "$SEED_VERSION" ]; then
+	rm -f "$SEED_TORTOS/BUILD"
+	b=$(cd "$SEED_TORTOS" && find . -type f -print0 | LC_ALL=C sort -z |
+		xargs -0 sha256sum | sha256sum | cut -c1-16)
+	echo "$b" > "$SEED_TORTOS/BUILD"
+	sed -i -e "s/^BUILD=.*/BUILD=$b/" -e "s/^VERSION=.*/VERSION=$(cat "$SEED_VERSION")/" "$STAMP"
+	grep -E "^(BUILD|VERSION)=" "$STAMP"
+fi
+
 # The licenses, on the card where a player can find them, as on the Pixel 2:
 # a Licenses folder beside TortOS's, which the first boot and every TortOS
 # update copy onto the card with it. plastron's notice, Diatom's and TortOS's;
