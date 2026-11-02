@@ -121,7 +121,10 @@ Diatom's.
   (`rk3568_ddr_1056MHz_v1.23.bin`), closed and redistributed as rkbin
   allows. Its sources: U-Boot's tag v2026.01, ROCKNIX's patches and
   package (https://github.com/ROCKNIX/distribution at 20260901), and
-  rkbin. plastron's own build of it is to come, as the Pixel 2's is.
+  rkbin. plastron's own build from those same sources is
+  `make arcs-bootloader` (`scripts/build-arcs-bootloader.sh`, the same patches
+  in `buildroot/board/arcs/u-boot/patches`); images carry ROCKNIX's until it's
+  proven.
 - **Firmware built into the kernel**: Realtek's firmware for the RTL8821CS's
   Wi-Fi (`rtw88/rtw8821c_fw.bin`) and Bluetooth (`rtl_bt/rtl8821cs_fw.bin`
   and its config, `rtl_bt/rtl8821cs_config.bin`, which linux-firmware makes

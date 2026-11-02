@@ -22,7 +22,7 @@ SOURCES := -v $(TORTOS_SRC):/tortos:ro -v $(DIATOM_SRC):/diatom:ro -v $(TORTOS_V
 	$(if $(wildcard $(TORTOS_SS_ENV)),-v $(TORTOS_SS_ENV):/tortos-ss.env:ro)
 DOCKER_RUN := docker run --rm -t -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE)
 
-.PHONY: all builder volume image base arcs brick brick-inputs brick-kernel brick-bootloader brick-probe bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick third-party
+.PHONY: all builder volume image base arcs brick brick-inputs brick-kernel brick-bootloader brick-probe bootloader arcs-bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick third-party
 
 all: image
 
@@ -119,6 +119,16 @@ bootloader: builder volume
 	$(DOCKER_RUN) sh /src/scripts/build-bootloader.sh
 	docker run --rm --platform linux/amd64 -v $(CURDIR):/src -v $(VOLUME):/work \
 		$(BASE_IMAGE) sh /src/scripts/pack-bootloader.sh
+
+# The RG ARC-S's bootloader, built here (scripts/build-arcs-bootloader.sh), into
+# out/arcs-bootloader.bin. Needs a make arcs first, for its toolchain. Goes on
+# a card only with scripts/write-arcs-bootloader.sh; images still carry ROCKNIX's.
+arcs-bootloader: builder volume
+	$(DOCKER_RUN) sh /src/scripts/build-arcs-bootloader.sh
+	mkdir -p out
+	docker run --rm -v $(VOLUME):/work -v $(CURDIR)/out:/out --user root $(IMAGE) \
+		sh -c 'cp /work/arcs-bootloader/region.bin /out/arcs-bootloader.bin && cp /work/arcs-bootloader/arcs-boottime /out/ && chown $(shell id -u):$(shell id -g) /out/arcs-bootloader.bin /out/arcs-boottime'
+	@ls -l out/arcs-bootloader.bin
 
 # Rebuild just the kernel after changing its config, patches or device tree
 linux-rebuild: builder volume
