@@ -158,6 +158,7 @@ card2_inserted() {
 # of CARD2_FOLDERS it has bound over card 1's. Without it, nothing changes.
 card2() {
 	card2_inserted || return 0
+	echo "datapart: card 2 seen" > /dev/kmsg
 	n=0
 	until [ -e /sys/class/block/mmcblk2p1 ]; do
 		n=$((n + 1))
@@ -191,16 +192,22 @@ card2() {
 		return 0
 	}
 	mount --bind $MOUNT $CARD1_VIEW
-	card2_warn
 	used=
 	for f in $CARD2_FOLDERS; do
 		[ -d "$MOUNT2/$f" ] || continue
 		mkdir -p "$MOUNT/$f"
 		mount --bind "$MOUNT2/$f" "$MOUNT/$f" && used="$used $f"
 	done
-	echo "datapart: card 2 ($type, $(blkid -c /dev/null $part2 | sed -n 's/.* LABEL="\([^"]*\)".*/\1/p')) mounted at $MOUNT2; used for:${used:- nothing (none of its folders)}" > /dev/kmsg
-	mkdir -p "${CARD2_STAMP%/*}"
-	touch "$CARD2_STAMP"
+	label=$(blkid -c /dev/null $part2 | sed -n 's/.* LABEL="\([^"]*\)".*/, \1/p')
+	echo "datapart: card 2 ($type$label) mounted at $MOUNT2; used for:${used:- nothing (none of its folders)}" > /dev/kmsg
+	# The warning off the boot's path (0.16-0.18 s with cold caches,
+	# 2026-11-02): card 1 stays readable at CARD1_VIEW, and the stamp is
+	# moved on only once the scan has read it
+	{
+		card2_warn
+		mkdir -p "${CARD2_STAMP%/*}"
+		touch "$CARD2_STAMP"
+	} &
 }
 
 # Saves and states written to card 1 while card 2 was out, now hidden under
@@ -210,18 +217,21 @@ card2() {
 card2_warn() {
 	clog=$MOUNT/.userdata/arcs/logs/card2.log
 	for f in Saves .userdata/shared; do
-		[ -d "$MOUNT2/$f" ] && [ -d "$MOUNT/$f" ] || continue
+		[ -d "$MOUNT2/$f" ] && [ -d "$CARD1_VIEW/$f" ] || continue
+		# Not SQLite's sidecars: library.db's -shm is rewritten by merely
+		# reading it (card2-migrate's dry run), and its rows are in
+		# library.db itself once closed
 		if [ -e "$CARD2_STAMP" ]; then
-			find "$MOUNT/$f" -type f -newer "$CARD2_STAMP" > /tmp/card2-new
+			find "$CARD1_VIEW/$f" -type f -newer "$CARD2_STAMP"
 		else
-			find "$MOUNT/$f" -type f > /tmp/card2-new
-		fi
+			find "$CARD1_VIEW/$f" -type f
+		fi | grep -vE -- '-(wal|shm|journal)$' > /tmp/card2-new
 		count=$(wc -l < /tmp/card2-new)
 		[ "$count" -gt 0 ] || continue
 		mkdir -p "${clog%/*}"
 		{
 			echo "$(date '+%Y-%m-%d %H:%M'): $count file(s) in card 1's $f were written while card 2 was out, and are hidden under card 2's $f. They are still on card 1. To copy them to card 2: card2-migrate $f (a dry run), then card2-migrate --copy $f. First of them:"
-			head -5 /tmp/card2-new | sed "s|^$MOUNT/|  |"
+			head -5 /tmp/card2-new | sed "s|^$CARD1_VIEW/|  |"
 		} >> "$clog"
 		echo "datapart: $count file(s) in card 1's $f were written while card 2 was out; hidden under card 2's. See .userdata/arcs/logs/card2.log" > /dev/kmsg
 	done
