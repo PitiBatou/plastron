@@ -55,6 +55,11 @@ BR2_PACKAGE_SDL2_OPENGLES=y
 # as on the Pixel 2
 BR2_PACKAGE_ALSA_LIB=y
 
+# Time zones, so local time can be any of them: TortOS's Date & Time chooses
+# one and sets TZ itself, as on the Pixel 2 and the Brick. The hardware clock
+# keeps UTC, which is also the system's own zone.
+BR2_TARGET_TZ_INFO=y
+
 # The power button shuts down cleanly, sound follows the headphone jack (the
 # Pixel 2's packages) and the three lights show charging, a low battery or
 # power
