@@ -9,6 +9,7 @@ changes:
 
     scripts/make-splash-frames.py [path/to/tortos-fly.mp4]
     scripts/make-splash-frames.py --brick [path/to/tortos-fly.mp4]
+    scripts/make-splash-frames.py --arcs [path/to/tortos-fly.mp4]
 
 The flyby is TortOS's res/boot/tortos-fly.mp4, from its tools/genboot.py, at
 60 fps: the wordmark from the first frame and the turtle shooting across above
@@ -21,6 +22,9 @@ The input may also be the folder of PNG frames genboot.py leaves in TortOS's
 build/boot-frames: lossless, so the flat ground stays one run where the
 video's compression noise broke it up (a turtle on the Brick: 7.6 MB from the
 video, 5.1 from the frames).
+
+--arcs makes the RG ARC-S's (frames-arcs.bin, for splash.c): the same panel
+size as the Pixel 2's, mounted the other way round, so turned the other way.
 
 The video is 1024x768 landscape. Each frame is scaled to 640x480 and turned
 90 degrees counter-clockwise onto the panel's 480x640, the way TortOS draws,
@@ -56,12 +60,16 @@ FPS = 60
 def main():
     args = sys.argv[1:]
     brick = "--brick" in args
-    args = [a for a in args if a != "--brick"]
+    arcs = "--arcs" in args
+    args = [a for a in args if a not in ("--brick", "--arcs")]
     video = args[0] if args else DEFAULT_VIDEO
     fps = FPS
     if brick:
         W, H, OUT = 1024, 768, os.path.join(PACKAGE, "frames-brick.bin")
         vf = "fps=%d" % fps
+    elif arcs:
+        W, H, OUT = 480, 640, os.path.join(PACKAGE, "frames-arcs.bin")
+        vf = "scale=640:480:flags=area,transpose=1,fps=%d" % fps
     else:
         W, H, OUT = 480, 640, os.path.join(PACKAGE, "frames.bin")
         vf = "scale=640:480:flags=area,transpose=2,fps=%d" % fps

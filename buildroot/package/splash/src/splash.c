@@ -198,6 +198,15 @@ int main(void)
 	drmModeConnector *conn = NULL;
 	for (int i = 0; res && i < res->count_connectors; i++) {
 		conn = drmModeGetConnector(fd, res->connectors[i]);
+#ifdef SPLASH_DSI_ONLY
+		/* The RG ARC-S: an HDMI cable may be in as well, and the frames are
+		 * turned for the panel */
+		if (conn && conn->connector_type != DRM_MODE_CONNECTOR_DSI) {
+			drmModeFreeConnector(conn);
+			conn = NULL;
+			continue;
+		}
+#endif
 		if (conn && conn->connection == DRM_MODE_CONNECTED && conn->count_modes)
 			break;
 		drmModeFreeConnector(conn);
@@ -209,6 +218,19 @@ int main(void)
 	}
 	drmModeModeInfo mode = conn->modes[0];
 	uint32_t crtc = res->crtcs[0];
+#ifdef SPLASH_DSI_ONLY
+	/* Which of the VOP's video ports can drive the panel: not always the first */
+	if (conn->count_encoders) {
+		drmModeEncoder *enc = drmModeGetEncoder(fd, conn->encoders[0]);
+
+		for (int i = 0; enc && i < res->count_crtcs; i++)
+			if (enc->possible_crtcs & (1u << i)) {
+				crtc = res->crtcs[i];
+				break;
+			}
+		drmModeFreeEncoder(enc);
+	}
+#endif
 
 	struct buffer buf[2];
 	uint32_t pitch;

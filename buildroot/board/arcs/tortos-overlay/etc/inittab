@@ -9,6 +9,9 @@
 # there's no remount, and Buildroot keeps dropbear's host key in RAM. No swapon
 # (there is no swap), and no getty on tty1 (nothing to type on it with).
 
+# The picture first, as on the Pixel 2: the splash needs only /dev, which the
+# kernel mounts itself
+::sysinit:/etc/init.d/splash start
 ::sysinit:/bin/mount -t proc proc /proc
 ::sysinit:/bin/mkdir -p /dev/pts /dev/shm
 ::sysinit:/bin/mount -a

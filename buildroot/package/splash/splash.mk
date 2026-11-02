@@ -21,6 +21,11 @@ SPLASH_DEPENDENCIES = libdrm host-pkgconf
 SPLASH_SOURCE_C = splash.c
 SPLASH_FRAMES = frames.bin
 SPLASH_LIBS = $$($(PKG_CONFIG_HOST_BINARY) --cflags --libs libdrm) -lm
+# The RG ARC-S: its panel the other way round from the Pixel's, and HDMI beside it
+ifeq ($(call qstrip,$(BR2_PACKAGE_TORTOS_DEVICE)),arcs)
+SPLASH_FRAMES = frames-arcs.bin
+SPLASH_LIBS += -DSPLASH_DSI_ONLY
+endif
 endif
 
 define SPLASH_BUILD_CMDS
