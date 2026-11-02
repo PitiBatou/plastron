@@ -15,6 +15,51 @@
 # (/etc/udhcpd.conf): browsers won't open a link-local address, and
 # TortOS's Down To The Wire shows this one.
 GADGET=/sys/kernel/config/usb_gadget/arcs
+ONLINE=/sys/class/power_supply/charger/online
+EXTCON=/sys/class/extcon/extcon0/state
+
+# Whether the USB PHY found a computer on the cable (the kernel's charger
+# detection, about a second after the plug): up to 5 s for its answer. A charger
+# gets a no, and the PHY stays off
+computer() {
+	i=0
+	while [ $i -lt 10 ]; do
+		while read -r l; do
+			case $l in
+			SDP=1 | CDP=1) return 0 ;;
+			DCP=1 | SLOW-CHARGER=1) return 1 ;;
+			esac
+		done < $EXTCON
+		sleep 0.5
+		i=$((i + 1))
+	done
+	return 1
+}
+
+# The kernel never tells the USB controller the cable went (it takes the cable
+# as always present), as on the Brick (its /etc/init.d/usbgadget). And here the
+# PHY powers itself off a few seconds after a boot with no cable: a computer
+# plugged in later saw a device that didn't answer ("device descriptor read/64,
+# error -110"; 2026-11-02). So this follows the cable's power: with none the
+# controller lets go of the bus, and when a computer comes it takes the bus
+# again, once the PHY is back. A boot with a cable in stays as it was. Once a
+# second, with the shell's own read
+cable_watch() {
+	u=/sys/class/udc/$(cat "$GADGET/UDC")/soft_connect
+	read -r was < $ONLINE
+	[ "$was" = 1 ] || echo disconnect > "$u"
+	while :; do
+		sleep 1
+		read -r now < $ONLINE
+		[ "$now" = "$was" ] && continue
+		if [ "$now" = 1 ]; then
+			computer && echo connect > "$u"
+		else
+			echo disconnect > "$u"
+		fi
+		was=$now
+	done
+}
 
 case "$1" in
 start)
@@ -60,8 +105,11 @@ start)
 	ip link set usb0 up
 	ip addr add 10.42.0.1/24 dev usb0
 	udhcpd /etc/udhcpd.conf
+	cable_watch < /dev/null > /dev/null 2>&1 &
+	echo $! > /var/run/cable_watch.pid
 	;;
 stop)
+	kill "$(cat /var/run/cable_watch.pid 2>/dev/null)" 2>/dev/null
 	killall udhcpd 2>/dev/null
 	echo "" > "$GADGET/UDC"
 	;;
