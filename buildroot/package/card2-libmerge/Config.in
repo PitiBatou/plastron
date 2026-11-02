@@ -1,0 +1,10 @@
+config BR2_PACKAGE_CARD2_LIBMERGE
+	bool "card2-libmerge"
+	depends on BR2_PACKAGE_SQLITE
+	help
+	  Merges card 1's TortOS library.db into the RG ARC-S's second
+	  SD card's, row by row (play time, favourites, achievements,
+	  core options): card2-migrate runs it for .userdata/shared.
+
+comment "card2-libmerge needs sqlite"
+	depends on !BR2_PACKAGE_SQLITE
