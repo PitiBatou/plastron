@@ -12,6 +12,10 @@ github.com/carlosefr/retroarch-shaders. Each file is the single-pass original
 with its preset's parameters put in its #defines, after one line saying its
 filter and mask: //look linear|nearest [mask]. A mask is <name>.mask, 2+2 bytes
 of size, little-endian, then RGBA.
+
+A look can change its original (subs: pairs of text and its replacement, each
+found exactly once). local/looks/variants.py and local/looks/*.glsl.in (gitignored)
+hold our own variants, written out with each set of values in CROSSES.
 """
 import os
 import re
@@ -35,12 +39,7 @@ LOOKS = [
     ("crt-pi", "l", "crt/shaders/crt-pi.glsl", True, {}, None),
     ("crt-pi-vertical", "l", "crt/shaders/crt-pi-vertical.glsl", True, {}, None),
     ("zfast-crt", "l", "crt/shaders/zfast_crt.glsl", True, {}, None),
-    ("zfast_crt_geo", "l", "crt/shaders/zfast_crt_geo.glsl", True, {}, None),
-    ("zfast_crt_geo_svideo", "l", "crt/shaders/zfast_crt_geo_svideo.glsl", True, {}, None),
-    ("zfast_crt_nogeo", "l", "crt/shaders/zfast_crt_nogeo.glsl", True, {}, None),
-    ("zfast_crt_nogeo_svideo", "l", "crt/shaders/zfast_crt_nogeo_svideo.glsl", True, {}, None),
     ("crt-gdv-mini", "l", "crt/shaders/crt-gdv-mini.glsl", True, {}, None),
-    ("gdv-mini-scanlines", "l", "scanlines/shaders/gdv-mini-scanlines.glsl", False, {}, None),
     ("crt-potato-cool", "l", "crt/shaders/crt-potato/shader-files/crt-potato.glsl", False, {},
      "crt/shaders/crt-potato/resources/crt-potato-thin.png"),
     ("crt-potato-warm", "l", "crt/shaders/crt-potato/shader-files/crt-potato.glsl", False, {},
@@ -50,11 +49,22 @@ LOOKS = [
 ]
 
 
+# Our own variants, which hold shader text and so stay out of the repository:
+# local/looks/variants.py (gitignored) adds to LOOKS and CROSSES, and LOCK is its
+# whole-pixel scanline helper.
+LOCK = ""
+CROSSES = []
+variants = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "local", "looks", "variants.py")
+if os.path.exists(variants):
+    with open(variants, encoding="utf-8") as f:
+        exec(f.read())
+
+
 def main():
     trees = {"l": sys.argv[1], "c": sys.argv[2]}
     out = sys.argv[3]
     os.makedirs(out, exist_ok=True)
-    for name, tree, path, linear, params, mask in LOOKS:
+    for name, tree, path, linear, params, mask, *subs in LOOKS:
         with open(os.path.join(trees[tree], path), encoding="utf-8") as f:
             text = f.read()
         for key, value in params.items():
@@ -62,6 +72,13 @@ def main():
                               lambda m: m.group(1) + str(value), text)
             if not n:
                 sys.exit("%s: no #define %s" % (name, key))
+        for old, new in subs[0] if subs else []:
+            if new.find("lock_") >= 0 and "lock_n()" not in text:
+                at = text.rindex("void main")  # the fragment program's
+                text = text[:at] + LOCK + text[at:]
+            if text.count(old) != 1:
+                sys.exit("%s: %d of %r" % (name, text.count(old), old))
+            text = text.replace(old, new)
         text = re.sub(r"(?m)^\s*#version.*$", "", text)  # the loader says which
         head = "//look %s%s\n" % ("linear" if linear else "nearest", " mask" if mask else "")
         with open(os.path.join(out, name + ".glsl"), "w", encoding="utf-8") as f:
@@ -70,6 +87,18 @@ def main():
             img = Image.open(os.path.join(trees[tree], mask)).convert("RGBA")
             with open(os.path.join(out, name + ".mask"), "wb") as f:
                 f.write(struct.pack("<HH", *img.size) + img.tobytes())
+        print(name)
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "local", "looks")
+    for name, source, values in CROSSES:
+        path = os.path.join(here, source + ".glsl.in")
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            text = f.read().replace("@NAME@", name)
+        for key, value in values.items():
+            text = text.replace("@%s@" % key, str(value))
+        with open(os.path.join(out, name + ".glsl"), "w", encoding="utf-8") as f:
+            f.write(text)
         print(name)
 
 

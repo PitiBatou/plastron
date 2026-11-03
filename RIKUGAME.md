@@ -13,6 +13,9 @@ card layout, the system's scripts), and `scripts/update-arcs-card.sh` and
 `scripts/arcs-looks.py` turns third-party single-pass RetroArch shaders into files
 for a card's `.userdata/arcs/looks`, where diatom loads them and TortOS's Look row
 lists them. Only for testing: the shaders themselves are in no repository or image.
+`scripts/arcs-looks-blind.py` renames the CRT ones CRT01, CRT02 ... for a blind test,
+with the key in the gitignored `local/looks/`, and adds the `.hotkey` file that gives
+R2 and L2 to stepping through them in a game.
 
 ## TortOS updates within a version
 
