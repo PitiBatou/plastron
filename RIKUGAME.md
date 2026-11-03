@@ -8,6 +8,12 @@ TrimUI Brick: `buildroot/configs/arcs_defconfig`, `buildroot/board/arcs/`
 card layout, the system's scripts), and `scripts/update-arcs-card.sh` and
 `scripts/deploy-arcs-boot.sh`. `make arcs` builds its card image.
 
+## Trying shaders
+
+`scripts/arcs-looks.py` turns third-party single-pass RetroArch shaders into files
+for a card's `.userdata/arcs/looks`, where diatom loads them and TortOS's Look row
+lists them. Only for testing: the shaders themselves are in no repository or image.
+
 ## TortOS updates within a version
 
 plastron's `/etc/init.d/tortos` (shared with the Pixel 2 and the Brick)
