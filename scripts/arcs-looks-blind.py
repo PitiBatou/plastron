@@ -16,7 +16,7 @@ import random
 import shutil
 import sys
 
-KEEP = {"lcd3x", "zfast-lcd", "Pixel"}  # not CRTs: they keep their names
+KEEP = {"lcd3x", "zfast-lcd", "Sharp"}  # not CRTs: they keep their names
 
 looks, out, keypath = sys.argv[1:]
 names = sorted(f[:-5] for f in os.listdir(looks) if f.endswith(".glsl") and f[:-5] not in KEEP)

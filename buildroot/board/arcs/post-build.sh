@@ -73,6 +73,10 @@ fi
 # third-party-packages.md)
 SEED_CARD=$TARGET_DIR/usr/share/tortos/card
 if [ -d "$SEED_CARD" ]; then
+	# The overlays, a folder beside TortOS's like Licenses, so the same copy
+	# brings them. In THIRD-PARTY.md: none states a license.
+	rm -rf "$SEED_CARD/Overlays"
+	cp -R "$BR2_EXTERNAL_PX2_PATH/board/arcs/overlays" "$SEED_CARD/Overlays"
 	L=$SEED_CARD/Licenses
 	mkdir -p "$L"
 	cp "$BR2_EXTERNAL_PX2_PATH/../THIRD-PARTY.md" "$L/plastron.md"

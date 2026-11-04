@@ -1,0 +1,5 @@
+rect=lines
+source=ourigen/perfect_overlays
+by=ourigen, after 1playerinsertcoin, with bezels by mugwomp93 and drkhrse
+license=none stated; ask the author before publishing
+from=perfect_overlays-HEAD/CRT/Perfect_CRT-240p(noframe).png

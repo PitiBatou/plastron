@@ -1,0 +1,5 @@
+rect=53 0 533 480
+source=drkhrse/drkhrse_miyoo_bezels (frame), ourigen/perfect_overlays (grid)
+by=drkhrse (Not for commercial use), ourigen after 1playerinsertcoin; combined by scripts/overlays/graft.py
+license=none stated; ask the author before publishing
+from=GG/d-GG.png, GBC/o-P_GBC.png

@@ -134,6 +134,19 @@ Diatom's.
 ## Files in this repository that aren't plastron's
 
 ```
+  buildroot/board/arcs/overlays/, scripts/overlays/frames/
+                   Overlay images for the ARC-S's 640x480 panel. ourigen's
+                   Perfect Overlays (github.com/ourigen/perfect_overlays),
+                   derived from 1playerinsertcoin's work, with bezels from
+                   mugwomp93 and drkhrse. drkhrse's bezels
+                   (github.com/drkhrse/drkhrse_miyoo_bezels, "Not for
+                   commercial use") with grids from Jeltr0n
+                   (github.com/Jeltr0n/Retro-Overlays) and mugwomp93
+                   (github.com/mugwomp93/muOS_Customization), combined by
+                   scripts/overlays/graft.py. NONE STATES A LICENSE: for
+                   development only until each author has given permission.
+                   Each image's .txt names its sources.
+
   buildroot/board/px2/patches/linux/
                    Patches to the Linux kernel, from ROCKNIX and from
                    kernel.org, and our own. GPL-2.0, as the kernel is.

@@ -1,0 +1,5 @@
+rect=80 24 480 432
+source=drkhrse/drkhrse_miyoo_bezels (frame), Jeltr0n/Retro-Overlays (grid)
+by=drkhrse (Not for commercial use), Jeltr0n; combined by scripts/overlays/graft.py
+license=none stated; ask the author before publishing
+from=GG/d-GG_int.png, GBC/j-GB_Color.png
