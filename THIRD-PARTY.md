@@ -134,6 +134,11 @@ Diatom's.
 ## Files in this repository that aren't plastron's
 
 ```
+  buildroot/board/arcs/looks/Sharp.glsl
+                   Sharp-Shimmerless-Shader's sharp-shimmerless by zadpos
+                   (Woohyun-Kang), public domain / CC0, from
+                   github.com/Woohyun-Kang/Sharp-Shimmerless-Shader at 2a74e7a.
+
   buildroot/board/arcs/overlays/, scripts/overlays/frames/
                    Overlay images for the ARC-S's 640x480 panel. ourigen's
                    Perfect Overlays (github.com/ourigen/perfect_overlays),
