@@ -23,7 +23,8 @@ LOG = "/mnt/SDCARD/.userdata/arcs/logs/tortos.log"
 LOOKS = "/mnt/SDCARD/.userdata/arcs/looks"
 CSV = os.path.join(ROOT, "out", "bench.csv")
 FIELDS = ["label", "core", "version", "game_w", "game_h", "mode", "filter", "rect", "frames", "secs", "fps",
-          "target", "speed_pct", "ff_max_x", "present_ms", "audio_dropped", "resyncs", "drift_pct",
+          "target", "speed_pct", "ff_max_x", "frame_ms", "unshown_ms", "present_ms", "audio_dropped", "resyncs", "drift_mean_pct", "drift_limit_pct",
+          "drift_last_pct", "queue_mean", "shown", "replaced", "repeated", "long_gaps", "draw_ms", "draw_max_ms",
           "cpu_avg", "cpu_max", "cpu_khz_avg", "cpu_c_max", "gpu_c_max", "gpu_mhz_max", "gpu_mhz_avg",
           "rss_mb_max", "mem_avail_mb_min", "batt_ma_avg", "sample_secs"]
 
@@ -33,7 +34,7 @@ def ssh(cmd, **kw):
 
 
 def games(lines):
-    """Each game's summary, from its core's line to rate control's, the last the summary prints."""
+    """Each game's summary, from its core's line to the screen's, the last the summary prints."""
     rows, g, before = [], None, []
     skip = ("dlopen ", "premapped ", "no usable state", "speed ", "display ", "warmup ", "option")
     for line in lines:
@@ -70,6 +71,9 @@ def games(lines):
         m = re.match(r"(\d+) more frames fast over .* = ([\d.]+)x", s)
         if m:
             g["ff_max_x"] = max(g["ff_max_x"], float(m[2]))
+        m = re.search(r"a frame ([\d.]+) ms shown, ([\d.]+) ms unshown", s)
+        if m:
+            g.update(frame_ms=m[1], unshown_ms=m[2])
         m = re.match(r"(\d+) resync", s)
         if m:
             g["resyncs"] = m[1]
@@ -81,7 +85,14 @@ def games(lines):
             g["audio_dropped"] = m[1]
         m = re.match(r"rate control drift ([-+\d.]+)%", s)
         if m:
-            g["drift_pct"] = m[1]
+            g["drift_last_pct"] = m[1]
+        m = re.match(r"rate control mean ([-+\d.]+)%, at its limit ([\d.]+)% of the time, queue mean (\d+)", s)
+        if m:
+            g.update(drift_mean_pct=m[1], drift_limit_pct=m[2], queue_mean=m[3])
+        m = re.match(r"screen (\d+) frames shown, (\d+) replaced before showing, (\d+) refreshes repeated, "
+                     r"(\d+) long gaps; draw avg ([\d.]+) ms max ([\d.]+) ms", s)
+        if m:
+            g.update(shown=m[1], replaced=m[2], repeated=m[3], long_gaps=m[4], draw_ms=m[5], draw_max_ms=m[6])
             rows.append(g)
             g = None
     return rows
@@ -113,16 +124,16 @@ def add_row(row):
 
 
 def run(label):
-    start = int(ssh("wc -l < %s" % LOG).stdout.strip() or 0)
+    # By the count of finished games, so a game already running when this starts still counts
+    finished = len(games(ssh("cat %s" % LOG).stdout.splitlines()))
     sample = "/tmp/bench-%d.csv" % int(time.time())
     ssh("sh %s/sampler.sh %s > /dev/null 2>&1 < /dev/null & " % (DIR, sample))
     print("sampling; launch the game, play, then leave it. Ctrl-C gives up.")
     try:
         while True:
             time.sleep(3)
-            new = ssh("tail -n +%d %s" % (start + 1, LOG)).stdout.splitlines()
-            done = games(new)
-            if done:
+            done = games(ssh("cat %s" % LOG).stdout.splitlines())
+            if len(done) > finished:
                 break
     finally:
         ssh("touch /tmp/bench-stop")

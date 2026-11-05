@@ -17,8 +17,8 @@ while [ ! -e /tmp/bench-stop ]; do
 	[ "$dt" -gt 0 ] && pct=$((100 * (dt - (id - pi)) / dt))
 	pt=$t; pi=$id
 	pid=$(pidof diatom | cut -d" " -f1); rss=0
-	[ -n "$pid" ] && rss=$(sed -n "s/^VmRSS: *\([0-9]*\).*/\1/p" /proc/"$pid"/status)
-	avail=$(sed -n "s/^MemAvailable: *\([0-9]*\).*/\1/p" /proc/meminfo)
+	[ -n "$pid" ] && rss=$(sed -n "s/^VmRSS:[^0-9]*\([0-9]*\).*/\1/p" /proc/"$pid"/status)
+	avail=$(sed -n "s/^MemAvailable:[^0-9]*\([0-9]*\).*/\1/p" /proc/meminfo)
 	read -r up _ < /proc/uptime
 	echo "$up,$pct,$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq),$(($(cat $Z/thermal_zone0/temp) / 1000)),$(($(cat $Z/thermal_zone1/temp) / 1000)),$(cat /sys/class/devfreq/fde60000.gpu/cur_freq),$avail,${rss:-0},$(($(cat $B/current_avg) / 1000)),$(($(cat $B/voltage_avg) / 1000)),$(cat $B/capacity)" >> "$OUT"
 done
