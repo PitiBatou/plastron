@@ -26,7 +26,7 @@ FIELDS = ["label", "core", "version", "game_w", "game_h", "mode", "filter", "rec
           "target", "speed_pct", "ff_max_x", "frame_ms", "unshown_ms", "present_ms", "audio_dropped", "resyncs", "drift_mean_pct", "drift_limit_pct",
           "drift_last_pct", "queue_mean", "shown", "replaced", "repeated", "long_gaps", "draw_ms", "draw_max_ms",
           "cpu_avg", "cpu_max", "cpu_khz_avg", "cpu_c_max", "gpu_c_max", "gpu_mhz_max", "gpu_mhz_avg",
-          "rss_mb_max", "mem_avail_mb_min", "batt_ma_avg", "sample_secs"]
+          "rss_mb_max", "mem_avail_mb_min", "batt_ma_avg", "batt_draw_ma", "batt_draw_secs", "batt_mv_min", "sample_secs"]
 
 
 def ssh(cmd, **kw):
@@ -104,12 +104,17 @@ def samples(path):
     if not rows:
         return {}
     col = lambda k: [r[k] for r in rows]
+    # Current is negative on battery, and the cable's charging is no measure of anything.
+    # Over 300 mA of draw leaves out the seconds as the average still falls from a charge.
+    draw = [r for r in rows if r["batt_ma"] < -300]
     avg = lambda k: sum(col(k)) / len(rows)
     return {"cpu_avg": "%.1f" % avg("cpu_pct"), "cpu_max": "%.0f" % max(col("cpu_pct")),
             "cpu_khz_avg": "%.0f" % avg("cpu_khz"), "cpu_c_max": "%.0f" % max(col("cpu_c")),
             "gpu_c_max": "%.0f" % max(col("gpu_c")), "gpu_mhz_max": "%.0f" % (max(col("gpu_hz")) / 1e6),
             "gpu_mhz_avg": "%.0f" % (avg("gpu_hz") / 1e6), "rss_mb_max": "%.1f" % (max(col("diatom_rss_kb")) / 1024),
             "mem_avail_mb_min": "%.0f" % (min(col("mem_avail_kb")) / 1024), "batt_ma_avg": "%.0f" % avg("batt_ma"),
+            "batt_draw_ma": "%.0f" % (-sum(r["batt_ma"] for r in draw) / len(draw)) if draw else "",
+            "batt_draw_secs": len(draw), "batt_mv_min": "%.0f" % min(r["batt_mv"] for r in draw) if draw else "",
             "sample_secs": len(rows)}
 
 
