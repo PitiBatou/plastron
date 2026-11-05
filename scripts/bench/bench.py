@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""The RG ARC-S's benchmarks, from the PC, over `ssh arcs` (see "Plan: benchmarking and rewind").
+
+  bench.py install             build the tools in the build container, put them on the card
+  bench.py refresh [SECONDS]   every lit output's real refresh rate
+  bench.py gpu [LOOK ...]      what shader files cost the GPU; by default all on the card
+  bench.py run LABEL           sample until a game ends, then add a row to out/bench.csv
+  bench.py parse LOGFILE       print the rows for every game in a tortos.log
+
+For a run: start it at the shelf, launch the game (a fixed save state), play a fixed time,
+leave it. Fast-forward's top speed, held in the game, is the headroom column."""
+import csv
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DIR = "/mnt/SDCARD/.userdata/arcs/bench"
+LOG = "/mnt/SDCARD/.userdata/arcs/logs/tortos.log"
+LOOKS = "/mnt/SDCARD/.userdata/arcs/looks"
+CSV = os.path.join(ROOT, "out", "bench.csv")
+FIELDS = ["label", "core", "version", "game_w", "game_h", "mode", "filter", "rect", "frames", "secs", "fps",
+          "target", "speed_pct", "ff_max_x", "present_ms", "audio_dropped", "resyncs", "drift_pct",
+          "cpu_avg", "cpu_max", "cpu_khz_avg", "cpu_c_max", "gpu_c_max", "gpu_mhz_max", "gpu_mhz_avg",
+          "rss_mb_max", "mem_avail_mb_min", "batt_ma_avg", "sample_secs"]
+
+
+def ssh(cmd, **kw):
+    return subprocess.run(["ssh", "-o", "ConnectTimeout=20", "arcs", cmd], text=True, capture_output=True, **kw)
+
+
+def games(lines):
+    """Each game's summary, from its core's line to rate control's, the last the summary prints."""
+    rows, g, before = [], None, []
+    skip = ("dlopen ", "premapped ", "no usable state", "speed ", "display ", "warmup ", "option")
+    for line in lines:
+        if not line.startswith("diatom: "):
+            continue
+        s = line[8:].strip()
+        m = re.match(r"(\d+)x(\d+) \(max \d+x\d+\) aspect [\d.]+, ([\d.]+) fps", s)
+        if m and g is None:
+            # A game starts here. Its core's name and version are the first line since the
+            # last game's that isn't one of diatom's own.
+            named = [b for b in before if not b.startswith(skip)]
+            core, _, version = (named[0] if named else "").rpartition(" ")
+            g = {"core": core, "version": version, "game_w": m[1], "game_h": m[2], "ff_max_x": 0}
+            for b in before:
+                d = re.match(r"display (\S+)\s+(\S+)\s+(\d+x\d+)", b)
+                if d:
+                    g.update(mode=d[1], filter=d[2], rect=d[3])
+            before = []
+            continue
+        if g is None:
+            before.append(s)
+            continue
+        m = re.match(r"display (\S+)\s+(\S+)\s+(\d+x\d+)", s)
+        if m:
+            g.update(mode=m[1], filter=m[2], rect=m[3])
+        m = re.match(r"speed \d+x held [\d.]+s, reached ([\d.]+)x", s)
+        if m:
+            g["ff_max_x"] = max(g["ff_max_x"], float(m[1]))
+        m = re.match(r"(\d+) frames in ([\d.]+)s = ([\d.]+) fps \(target ([\d.]+)\)", s)
+        if m:
+            g.update(frames=m[1], secs=m[2], fps=m[3], target=m[4])
+            if float(m[4]):
+                g["speed_pct"] = "%.2f" % (100 * float(m[3]) / float(m[4]))
+        m = re.match(r"(\d+) more frames fast over .* = ([\d.]+)x", s)
+        if m:
+            g["ff_max_x"] = max(g["ff_max_x"], float(m[2]))
+        m = re.match(r"(\d+) resync", s)
+        if m:
+            g["resyncs"] = m[1]
+        m = re.match(r"present avg ([\d.]+) ms", s)
+        if m:
+            g["present_ms"] = m[1]
+        m = re.match(r"audio dropped (\d+)", s)
+        if m:
+            g["audio_dropped"] = m[1]
+        m = re.match(r"rate control drift ([-+\d.]+)%", s)
+        if m:
+            g["drift_pct"] = m[1]
+            rows.append(g)
+            g = None
+    return rows
+
+
+def samples(path):
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(f) if all(r.values())]
+    if not rows:
+        return {}
+    col = lambda k: [r[k] for r in rows]
+    avg = lambda k: sum(col(k)) / len(rows)
+    return {"cpu_avg": "%.1f" % avg("cpu_pct"), "cpu_max": "%.0f" % max(col("cpu_pct")),
+            "cpu_khz_avg": "%.0f" % avg("cpu_khz"), "cpu_c_max": "%.0f" % max(col("cpu_c")),
+            "gpu_c_max": "%.0f" % max(col("gpu_c")), "gpu_mhz_max": "%.0f" % (max(col("gpu_hz")) / 1e6),
+            "gpu_mhz_avg": "%.0f" % (avg("gpu_hz") / 1e6), "rss_mb_max": "%.1f" % (max(col("diatom_rss_kb")) / 1024),
+            "mem_avail_mb_min": "%.0f" % (min(col("mem_avail_kb")) / 1024), "batt_ma_avg": "%.0f" % avg("batt_ma"),
+            "sample_secs": len(rows)}
+
+
+def add_row(row):
+    new = not os.path.exists(CSV)
+    os.makedirs(os.path.dirname(CSV), exist_ok=True)
+    with open(CSV, "a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, FIELDS, extrasaction="ignore")
+        if new:
+            w.writeheader()
+        w.writerow(row)
+
+
+def run(label):
+    start = int(ssh("wc -l < %s" % LOG).stdout.strip() or 0)
+    sample = "/tmp/bench-%d.csv" % int(time.time())
+    ssh("sh %s/sampler.sh %s > /dev/null 2>&1 < /dev/null & " % (DIR, sample))
+    print("sampling; launch the game, play, then leave it. Ctrl-C gives up.")
+    try:
+        while True:
+            time.sleep(3)
+            new = ssh("tail -n +%d %s" % (start + 1, LOG)).stdout.splitlines()
+            done = games(new)
+            if done:
+                break
+    finally:
+        ssh("touch /tmp/bench-stop")
+    time.sleep(1.5)
+    local = os.path.join(ROOT, "out", "bench-samples-%s.csv" % re.sub(r"[^A-Za-z0-9_-]+", "_", label))
+    os.makedirs(os.path.dirname(local), exist_ok=True)
+    with open(local, "w", encoding="utf-8") as f:
+        f.write(ssh("cat %s" % sample).stdout)
+    row = {"label": label, **done[-1], **samples(local)}
+    add_row(row)
+    for k in FIELDS:
+        print("%-18s %s" % (k, row.get(k, "")))
+
+
+def install():
+    tools = os.path.join(ROOT, "scripts", "bench")
+    gcc = "/work/output-arcs/host/bin/aarch64-buildroot-linux-gnu-gcc"
+    out = os.path.join(ROOT, "out", "bench")
+    os.makedirs(out, exist_ok=True)
+    build = ("%s -O2 -Wall -I/work/output-arcs/host/aarch64-buildroot-linux-gnu/sysroot/usr/include/libdrm "
+             "-o /out/refresh /t/refresh.c -ldrm -lm && %s -O2 -Wall -o /out/gpubench /t/gpubench.c -lEGL -lGLESv2 "
+             "&& chown %d:%d /out/refresh /out/gpubench") % (gcc, gcc, os.getuid(), os.getgid())
+    subprocess.run(["docker", "run", "--rm", "--user", "root", "-v", "plastron-work:/work:ro", "-v", tools + ":/t:ro",
+                    "-v", out + ":/out", "plastron-builder", "sh", "-c", build], check=True)
+    ssh("mkdir -p %s" % DIR, check=True)
+    for path, name in ((os.path.join(out, "refresh"), "refresh"), (os.path.join(out, "gpubench"), "gpubench"),
+                       (os.path.join(tools, "sampler.sh"), "sampler.sh")):
+        with open(path, "rb") as f:
+            subprocess.run(["ssh", "arcs", "cat > %s/%s.new && chmod +x %s/%s.new && mv -f %s/%s.new %s/%s; sync"
+                            % (DIR, name, DIR, name, DIR, name, DIR, name)], stdin=f, check=True)
+    print("installed in", DIR)
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "install":
+        install()
+    elif cmd == "refresh":
+        print(ssh("%s/refresh %s" % (DIR, shlex.quote(sys.argv[2]) if len(sys.argv) > 2 else "")).stdout, end="")
+    elif cmd == "gpu":
+        looks = " ".join(shlex.quote(a) for a in sys.argv[2:]) or "*.glsl"
+        r = ssh("cd %s && %s/gpubench %s" % (LOOKS, DIR, looks))
+        print(r.stdout, end="")
+    elif cmd == "run" and len(sys.argv) == 3:
+        run(sys.argv[2])
+    elif cmd == "parse" and len(sys.argv) == 3:
+        with open(sys.argv[2], encoding="utf-8", errors="replace") as f:
+            for g in games(f):
+                print(g)
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()
