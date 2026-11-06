@@ -139,6 +139,16 @@ Diatom's.
                    (Woohyun-Kang), public domain / CC0, from
                    github.com/Woohyun-Kang/Sharp-Shimmerless-Shader at 2a74e7a.
 
+  buildroot/board/arcs/looks/CRT.glsl, buildroot/board/arcs/looks/LCD.glsl
+                   zfast_crt and zfast_lcd by Greg Hogan (SoltanGris42),
+                   GPL-2.0-or-later, from github.com/libretro/glsl-shaders at
+                   1aaabbe, made single files by scripts/arcs-looks.py.
+
+  buildroot/board/arcs/looks/Modern.glsl
+                   ddt (Diagonal Detection Technique) by Hyllian, MIT, from
+                   github.com/libretro/glsl-shaders at 1aaabbe, made a single
+                   file by scripts/arcs-looks.py.
+
   buildroot/board/arcs/overlays/, scripts/overlays/frames/
                    Overlay images for the ARC-S's 640x480 panel. ourigen's
                    Perfect Overlays (github.com/ourigen/perfect_overlays),

@@ -46,6 +46,21 @@ LOOKS = [
      "crt/shaders/crt-potato/resources/crt-potato-thick.png"),
     ("crt-potato-BVM", "l", "crt/shaders/crt-potato/shader-files/ultra-potato.glsl", False, {},
      "crt/shaders/crt-potato/resources/mask1.png"),
+    # Upscalers for a "Modern" Filter, single pass (2026-11-07)
+    ("mmpx", "l", "scalenx/shaders/mmpx.glsl", False, {}, None),
+    ("xbrz-freescale", "l", "xbrz/shaders/xbrz-freescale.glsl", False, {}, None),
+    ("omniscale", "l", "omniscale/shaders/omniscale.glsl", False, {}, None),
+    ("xbr-lv2", "l", "xbr/shaders/xbr-lv2.glsl", False, {}, None),
+    ("xbr-lv2-noblend", "l", "xbr/shaders/xbr-lv2-noblend.glsl", False, {}, None),
+    ("xbr-lv3", "l", "xbr/shaders/xbr-lv3.glsl", False, {}, None),
+    ("ddt", "l", "ddt/shaders/ddt.glsl", False, {}, None),
+    ("sabr", "l", "sabr/shaders/sabr-v3.0.glsl", False, {}, None),
+    # Hyllian's CRT shaders, single pass (2026-11-07)
+    ("crt-hyllian", "l", "crt/shaders/hyllian/crt-hyllian.glsl", False, {}, None),
+    ("crt-hyllian-fast", "l", "crt/shaders/hyllian/crt-hyllian-fast.glsl", False, {}, None),
+    ("crt-hyllian-3d", "l", "crt/shaders/hyllian/crt-hyllian-3d.glsl", False, {}, None),
+    ("crt-hyllian-curvature", "l", "crt/shaders/hyllian/crt-hyllian-curvature.glsl", False, {}, None),
+    ("crt-nobody", "l", "crt/shaders/crt-nobody.glsl", False, {}, None),
 ]
 
 

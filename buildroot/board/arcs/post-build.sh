@@ -57,10 +57,10 @@ fi
 # (tortos-overlay/etc/init.d/tortos-stamp)
 STAMP=$TARGET_DIR/etc/init.d/tortos-stamp
 SEED_TORTOS=$TARGET_DIR/usr/share/tortos/card/TortOS
-# The default handheld Filter, which launch.sh puts where shaders live
+# The shipped Filters (Sharp, CRT, LCD), which launch.sh puts where shaders live
 if [ -d "$SEED_TORTOS" ]; then
 	mkdir -p "$SEED_TORTOS/looks"
-	cp "$BR2_EXTERNAL_PX2_PATH/board/arcs/looks/Sharp.glsl" "$SEED_TORTOS/looks/"
+	cp "$BR2_EXTERNAL_PX2_PATH/board/arcs/looks/"*.glsl "$SEED_TORTOS/looks/"
 fi
 if [ -f "$STAMP" ] && [ -f "$SEED_VERSION" ]; then
 	rm -f "$SEED_TORTOS/BUILD"
