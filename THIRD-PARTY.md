@@ -160,13 +160,19 @@ Diatom's.
                    (github.com/mugwomp93/muOS_Customization), combined by
                    scripts/overlays/graft.py. NONE STATES A LICENSE: for
                    development only until each author has given permission.
-                   Each image's .txt names its sources.
+                   Each image's .txt names its sources. The Game Gear's two
+                   carry 1playerinsertcoin's Perfect GG LCD mask (a Reddit
+                   r/MiyooMini post, "I made a Sega Game Gear overlay", 2024)
+                   in drkhrse's frames.
 
   buildroot/board/arcs/overlays/HDMI/
                    Borders for a TV, 1920x1080, by Watomsk
                    (github.com/Watomsk/Overlays), their black variants, renamed.
                    NO LICENSE STATED: for development only until Watomsk has
                    given permission. Each image's .txt names its source file.
+                   NGP/ and NGPC/ are mugwomp93's frames
+                   (github.com/mugwomp93/1024x768_overlays, NGP_NGPC), scaled
+                   to 1440x1080 and centred; no license stated either.
 
   buildroot/board/px2/patches/linux/
                    Patches to the Linux kernel, from ROCKNIX and from

@@ -1,0 +1,4 @@
+rect=407 13 1120 1067
+scale=integer
+source=mugwomp93/1024x768_overlays, NGP_NGPC/ngp-1024x768-noninteger.png, scaled to 1440x1080 and centred in 1920x1080
+license=none stated; ask mugwomp93 before publishing
