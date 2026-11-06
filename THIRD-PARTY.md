@@ -162,6 +162,12 @@ Diatom's.
                    development only until each author has given permission.
                    Each image's .txt names its sources.
 
+  buildroot/board/arcs/overlays/HDMI/
+                   Borders for a TV, 1920x1080, by Watomsk
+                   (github.com/Watomsk/Overlays), their black variants, renamed.
+                   NO LICENSE STATED: for development only until Watomsk has
+                   given permission. Each image's .txt names its source file.
+
   buildroot/board/px2/patches/linux/
                    Patches to the Linux kernel, from ROCKNIX and from
                    kernel.org, and our own. GPL-2.0, as the kernel is.
