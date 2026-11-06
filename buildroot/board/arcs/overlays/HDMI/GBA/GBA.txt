@@ -1,3 +1,4 @@
 rect=258 18 1404 924
+scale=integer
 source=Watomsk/Overlays, GBA.png (1080p)
 license=none stated; local only, ask Watomsk before bundling
