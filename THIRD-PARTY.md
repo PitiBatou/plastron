@@ -142,14 +142,14 @@ Diatom's.
   buildroot/board/arcs/looks/Scanlines.glsl, buildroot/board/arcs/looks/LCD Grid.glsl
                    zfast_crt and zfast_lcd by Greg Hogan (SoltanGris42),
                    GPL-2.0-or-later, from github.com/libretro/glsl-shaders at
-                   1aaabbe, made single files by scripts/arcs-looks.py.
+                   1aaabbe, made single files by the workspace's workbench/looks/arcs-looks.py.
 
   buildroot/board/arcs/looks/Modern.glsl
                    ddt (Diagonal Detection Technique) by Hyllian, MIT, from
                    github.com/libretro/glsl-shaders at 1aaabbe, made a single
-                   file by scripts/arcs-looks.py.
+                   file by the workspace's workbench/looks/arcs-looks.py.
 
-  buildroot/board/arcs/overlays/, scripts/overlays/frames/
+  buildroot/board/arcs/overlays/ (frames in the workspace's shelf-art/overlays/frames/)
                    Overlay images for the ARC-S's 640x480 panel. ourigen's
                    Perfect Overlays (github.com/ourigen/perfect_overlays),
                    derived from 1playerinsertcoin's work, with bezels from
@@ -158,7 +158,7 @@ Diatom's.
                    commercial use") with grids from Jeltr0n
                    (github.com/Jeltr0n/Retro-Overlays) and mugwomp93
                    (github.com/mugwomp93/muOS_Customization), combined by
-                   scripts/overlays/graft.py. NONE STATES A LICENSE: for
+                   the workspace's shelf-art/overlays/graft.py. NONE STATES A LICENSE: for
                    development only until each author has given permission.
                    Each image's .txt names its sources. The Game Gear's two
                    carry 1playerinsertcoin's Perfect GG LCD mask (a Reddit

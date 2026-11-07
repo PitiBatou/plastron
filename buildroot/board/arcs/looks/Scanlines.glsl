@@ -1,7 +1,7 @@
 //look linear
 // Scanlines: libretro glsl-shaders' zfast_crt by Greg Hogan (SoltanGris42), GPL-2.0-or-later as
 // its header below says, https://github.com/libretro/glsl-shaders at 1aaabbe, made a
-// single file for diatom by plastron's scripts/arcs-looks.py (see its diff there).
+// single file for diatom by the workspace's workbench/looks/arcs-looks.py (see its diff there).
 /*
     zfast_crt_standard - A simple, fast CRT shader.
 

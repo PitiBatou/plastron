@@ -1,5 +1,5 @@
 rect=78 12 480 456
 source=drkhrse/drkhrse_miyoo_bezels (frame), mugwomp93/muOS_Customization (grid)
-by=drkhrse (Not for commercial use), mugwomp93; combined by scripts/overlays/graft.py
+by=drkhrse (Not for commercial use), mugwomp93; combined by the workspace's shelf-art/overlays/graft.py
 license=none stated; ask the author before publishing
 from=NGPC/d-NGPC.png, NGPC/m-NGPC.png

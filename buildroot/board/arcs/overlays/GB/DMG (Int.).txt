@@ -1,5 +1,5 @@
 rect=80 24 480 432
 source=ourigen/perfect_overlays
-by=ourigen, after 1playerinsertcoin, with bezels by mugwomp93 and drkhrse; 3x by scripts/overlays/graft.py
+by=ourigen, after 1playerinsertcoin, with bezels by mugwomp93 and drkhrse; 3x by the workspace's shelf-art/overlays/graft.py
 license=none stated; ask the author before publishing
 from=GB/o-P_DMG-EX.png

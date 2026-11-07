@@ -1,7 +1,7 @@
 //look linear
 // LCD Grid: libretro glsl-shaders' zfast_lcd by Greg Hogan (SoltanGris42), GPL-2.0-or-later as
 // its header below says, https://github.com/libretro/glsl-shaders at 1aaabbe, made a
-// single file for diatom by plastron's scripts/arcs-looks.py (see its diff there).
+// single file for diatom by the workspace's workbench/looks/arcs-looks.py (see its diff there).
 /*
     zfast_lcd_standard - A very simple LCD shader meant to be used at 1080p
 		on the raspberry pi 3.
