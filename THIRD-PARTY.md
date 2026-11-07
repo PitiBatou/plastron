@@ -139,7 +139,7 @@ Diatom's.
                    (Woohyun-Kang), public domain / CC0, from
                    github.com/Woohyun-Kang/Sharp-Shimmerless-Shader at 2a74e7a.
 
-  buildroot/board/arcs/looks/CRT.glsl, buildroot/board/arcs/looks/LCD.glsl
+  buildroot/board/arcs/looks/Scanlines.glsl, buildroot/board/arcs/looks/LCD Grid.glsl
                    zfast_crt and zfast_lcd by Greg Hogan (SoltanGris42),
                    GPL-2.0-or-later, from github.com/libretro/glsl-shaders at
                    1aaabbe, made single files by scripts/arcs-looks.py.

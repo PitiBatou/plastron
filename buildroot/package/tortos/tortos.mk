@@ -56,6 +56,7 @@ define TORTOS_BUILD_CMDS
 	$(TARGET_MAKE_ENV) $(MAKE) -C $(@D) -f mk/cross.mk \
 		CC="$(TARGET_CC)" SYSROOT="$(STAGING_DIR)" DEVICE=$(TORTOS_DEVICE) \
 		BUILD=$(TORTOS_BUILD_DIR) VERSION="$(TORTOS_VERSION_NUMBER)" \
+		COMMIT="$$(git -c safe.directory='*' -C $(TORTOS_SITE) rev-parse --short=7 HEAD 2>/dev/null)$$(git -c safe.directory='*' -C $(TORTOS_SITE) diff --quiet HEAD 2>/dev/null || echo +)" \
 		$(TORTOS_BUILD_DIR)/tortos.elf $(TORTOS_BUILD_DIR)/muse $(TORTOS_EXTRA)
 endef
 #
