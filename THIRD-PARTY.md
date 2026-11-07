@@ -173,6 +173,12 @@ Diatom's.
                    NGP/ and NGPC/ are mugwomp93's frames
                    (github.com/mugwomp93/1024x768_overlays, NGP_NGPC), scaled
                    to 1440x1080 and centred; no license stated either.
+                   GG/ is ours, flat after a Retroid Pocket 5's: Wikimedia
+                   Commons' Game Gear (US/JP) and SEGA logo SVGs, public domain
+                   as text logos and Sega's trademarks, and lettering set in
+                   Poppins Medium (SIL OFL 1.1). Made outside the repos, in
+                   the workspace's shelf-art/gg-hdmi, which keeps the script,
+                   the SVGs and the font with its license.
 
   buildroot/board/px2/patches/linux/
                    Patches to the Linux kernel, from ROCKNIX and from
