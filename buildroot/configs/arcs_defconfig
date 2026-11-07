@@ -108,6 +108,9 @@ BR2_PACKAGE_BLUEZ5_UTILS=y
 BR2_PACKAGE_BLUEZ5_UTILS_CLIENT=y
 BR2_PACKAGE_BLUEZ5_UTILS_TOOLS=y
 BR2_PACKAGE_BLUEZ5_UTILS_DEPRECATED=y
+# Its input plugins, for Bluetooth controllers: HID (classic, most pads) and
+# HoG (Bluetooth LE, the Xbox Series pads); the kernel's HIDP and UHID take them
+BR2_PACKAGE_BLUEZ5_UTILS_PLUGINS_HID=y
 BR2_PACKAGE_BLUEZ_ALSA=y
 
 # Debugging the controls over SSH (phase 2): evtest shows each input

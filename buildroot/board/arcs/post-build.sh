@@ -37,6 +37,11 @@ rm -f "${TARGET_DIR:?}/etc/init.d/S01syslogd" \
 rm -rf "${TARGET_DIR:?}/var/lib/bluetooth" "${TARGET_DIR:?}/var/lib/bluealsa"
 ln -s state/bluetooth "$TARGET_DIR/var/lib/bluetooth"
 ln -s state/bluealsa "$TARGET_DIR/var/lib/bluealsa"
+# And what they point at, empty, so a package rebuilt later installs through
+# the links: BlueZ's install makes /var/lib/bluetooth, and through a dangling
+# link it failed (2026-11-07, its HID plugin). Hidden on the device by the
+# state partition, mounted over /var/lib/state
+mkdir -p "$TARGET_DIR/var/lib/state/bluetooth" "$TARGET_DIR/var/lib/state/bluealsa"
 
 # TortOS's version, as a number, into its init script, as on the Pixel 2
 # (board/px2/post-build.sh): a boot compares the card's against it without
