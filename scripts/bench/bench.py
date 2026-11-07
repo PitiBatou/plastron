@@ -5,6 +5,7 @@
   bench.py refresh [SECONDS]   every lit output's real refresh rate
   bench.py gpu [LOOK ...]      what shader files cost the GPU; by default all on the card
   bench.py run LABEL           sample until a game ends, then add a row to out/bench.csv
+  bench.py rewind [N] [EVERY]  rewind's cost per core, headless: N frames (1200), a state every EVERY (2)
   bench.py parse LOGFILE       print the rows for every game in a tortos.log
 
 For a run: start it at the shelf, launch the game (a fixed save state), play a fixed time,
@@ -172,6 +173,41 @@ def install():
     print("installed in", DIR)
 
 
+REWIND_RUN = r'''
+B=%s/rewindbench
+mkdir -p /tmp/rewindbench /tmp/rwb-rom
+grep "^sys|" /mnt/SDCARD/TortOS/systems.cfg | while IFS="|" read -r k name folder core tag card accent exts; do
+  f=$(ls "/mnt/SDCARD/Roms/$folder" 2>/dev/null | grep -v "^map.txt$" | head -1)
+  [ -n "$f" ] || { echo "$tag: no game"; continue; }
+  rm -rf /tmp/rwb-rom/*
+  g="/mnt/SDCARD/Roms/$folder/$f"
+  case "$f" in *.zip) [ "$tag" = ARC ] || { unzip -q -o "$g" -d /tmp/rwb-rom && g=$(ls -d /tmp/rwb-rom/* | head -1); };; esac
+  printf "%%s | " "$tag"
+  timeout 180 $B "/mnt/SDCARD/TortOS/cores/${core}_libretro.so" "$g" /mnt/SDCARD/Bios %d %d 2>&1 | tail -1
+done
+rm -rf /tmp/rwb-rom
+'''
+
+
+def rewind(frames, every):
+    """RikuGame: rewind's cost per core, headless, the first game of each shelf
+    (rewindbench.c, with diatom's codec from ~/Developer/diatom)."""
+    gcc = "/work/output-arcs/host/bin/aarch64-buildroot-linux-gnu-gcc"
+    out = os.path.join(ROOT, "out", "bench")
+    diatom = os.path.expanduser("~/Developer/diatom")
+    os.makedirs(out, exist_ok=True)
+    build = ("%s -O2 -Wall -Wextra -Wno-unused-parameter -I/d/src -I/d/include -o /out/rewindbench "
+             "/t/rewindbench.c /d/src/rewind.c -ldl && chown %d:%d /out/rewindbench") % (gcc, os.getuid(), os.getgid())
+    subprocess.run(["docker", "run", "--rm", "--user", "root", "-v", "plastron-work:/work:ro",
+                    "-v", os.path.join(ROOT, "scripts", "bench") + ":/t:ro", "-v", diatom + ":/d:ro",
+                    "-v", out + ":/out", "plastron-builder", "sh", "-c", build], check=True)
+    ssh("mkdir -p %s" % DIR, check=True)
+    with open(os.path.join(out, "rewindbench"), "rb") as f:
+        subprocess.run(["ssh", "arcs", "cat > %s/rewindbench.new && chmod +x %s/rewindbench.new && "
+                        "mv -f %s/rewindbench.new %s/rewindbench" % (DIR, DIR, DIR, DIR)], stdin=f, check=True)
+    print(ssh("sh -s", input=REWIND_RUN % (DIR, frames, every)).stdout, end="")
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "install":
@@ -182,6 +218,8 @@ def main():
         looks = " ".join(shlex.quote(a) for a in sys.argv[2:]) or "*.glsl"
         r = ssh("cd %s && %s/gpubench %s" % (LOOKS, DIR, looks))
         print(r.stdout, end="")
+    elif cmd == "rewind":
+        rewind(int(sys.argv[2]) if len(sys.argv) > 2 else 1200, int(sys.argv[3]) if len(sys.argv) > 3 else 2)
     elif cmd == "run" and len(sys.argv) == 3:
         run(sys.argv[2])
     elif cmd == "parse" and len(sys.argv) == 3:
