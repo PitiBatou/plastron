@@ -135,6 +135,15 @@ int main(int argc, char **argv)
 		a = diatom_port_now_us();
 		if (retro_serialize_size() != n) {
 			n = retro_serialize_size();
+			/* Three copies of a state are held here. Espgaluda II's is 140
+			 * MB: with TortOS fetching art beside it, the device ran out of
+			 * memory and rebooted (2026-11-07). diatom never rewinds past 2
+			 * MB; 32 MB is plenty to measure. */
+			if (n > 32u << 20) {
+				printf("%s %s | state %zu KB: too big to measure here, rewind is off for it\n",
+				       si.library_name, si.library_version, n / 1024);
+				return 0;
+			}
 			free(prev); free(next); free(enc);
 			prev = malloc(n); next = malloc(n); enc = malloc(n + n / 64 + 16);
 			saves = 0;

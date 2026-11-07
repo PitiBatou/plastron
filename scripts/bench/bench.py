@@ -6,6 +6,8 @@
   bench.py gpu [LOOK ...]      what shader files cost the GPU; by default all on the card
   bench.py run LABEL           sample until a game ends, then add a row to out/bench.csv
   bench.py rewind [N] [EVERY]  rewind's cost per core, headless: N frames (1200), a state every EVERY (2)
+  bench.py diatom [VAR=VALUE ...]  restart diatom at the shelf with its environment and these
+                               (DIATOM_REWIND=0: rewind off); none, as launch.sh starts it
   bench.py parse LOGFILE       print the rows for every game in a tortos.log
 
 For a run: start it at the shelf, launch the game (a fixed save state), play a fixed time,
@@ -27,7 +29,8 @@ FIELDS = ["label", "core", "version", "game_w", "game_h", "mode", "filter", "rec
           "target", "speed_pct", "ff_max_x", "frame_ms", "unshown_ms", "present_ms", "audio_dropped", "resyncs", "drift_mean_pct", "drift_limit_pct",
           "drift_last_pct", "queue_mean", "shown", "replaced", "repeated", "long_gaps", "draw_ms", "draw_max_ms",
           "cpu_avg", "cpu_max", "cpu_khz_avg", "cpu_c_max", "gpu_c_max", "gpu_mhz_max", "gpu_mhz_avg",
-          "rss_mb_max", "mem_avail_mb_min", "batt_ma_avg", "batt_draw_ma", "batt_draw_secs", "batt_mv_min", "sample_secs"]
+          "rss_mb_max", "mem_avail_mb_min", "batt_ma_avg", "batt_draw_ma", "batt_draw_secs", "batt_mv_min", "sample_secs",
+          "rw_state_kb", "rw_save_ms", "rw_save_max_ms", "rw_change_kb", "rw_secs"]
 
 
 def ssh(cmd, **kw):
@@ -75,6 +78,14 @@ def games(lines):
         m = re.search(r"a frame ([\d.]+) ms shown, ([\d.]+) ms unshown", s)
         if m:
             g.update(frame_ms=m[1], unshown_ms=m[2])
+        # RikuGame: rewind's own summary (diatom src/rewind.c); "off" when the game's state is too big
+        m = re.match(r"rewind state (\d+) KB every \d+ frames, save avg ([\d.]+) ms max ([\d.]+) ms, "
+                     r"change avg ([\d.]+) KB, ring \d+ \((\d+) s\)", s)
+        if m:
+            g.update(rw_state_kb=m[1], rw_save_ms=m[2], rw_save_max_ms=m[3], rw_change_kb=m[4], rw_secs=m[5])
+        m = re.match(r"rewind off, a state is (\d+) KB", s)
+        if m:
+            g.update(rw_state_kb=m[1], rw_save_ms="off")
         m = re.match(r"(\d+) resync", s)
         if m:
             g["resyncs"] = m[1]
@@ -122,6 +133,16 @@ def samples(path):
 def add_row(row):
     new = not os.path.exists(CSV)
     os.makedirs(os.path.dirname(CSV), exist_ok=True)
+    if not new:
+        # A file from before a column was added: rewritten under today's header, old rows blank there
+        with open(CSV, newline="", encoding="utf-8") as f:
+            r = csv.DictReader(f)
+            old = list(r) if r.fieldnames != FIELDS else None
+        if old is not None:
+            with open(CSV, "w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, FIELDS, extrasaction="ignore")
+                w.writeheader()
+                w.writerows(old)
     with open(CSV, "a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, FIELDS, extrasaction="ignore")
         if new:
@@ -208,6 +229,27 @@ def rewind(frames, every):
     print(ssh("sh -s", input=REWIND_RUN % (DIR, frames, every)).stdout, end="")
 
 
+# Restarts the resident with launch.sh's environment (read from the running one) and the extras.
+# Only at the shelf: a game in play would lose its unsaved progress.
+DIATOM_RESTART = r'''
+set -e
+pid=$(cat /tmp/diatom.pid)
+[ "$(cat /proc/$pid/comm)" = diatom ]
+# launch.sh's values are paths and words: no quotes in them, checked
+tr "\0" "\n" < /proc/$pid/environ | grep -v "^DIATOM_REWIND" > /tmp/diatom.env
+! grep -q "'" /tmp/diatom.env
+env=$(sed "s/=/='/; s/$/'/" /tmp/diatom.env | tr "\n" " ")
+kill $pid; sleep 1
+rm -f /tmp/diatom.sock
+cd /mnt/SDCARD/TortOS
+eval "env -i $env %s /mnt/SDCARD/TortOS/diatom --socket /tmp/diatom.sock --cores /mnt/SDCARD/TortOS/cores \
+  --save /mnt/SDCARD/Saves --system /mnt/SDCARD/Bios >> /mnt/SDCARD/.userdata/arcs/logs/tortos.log 2>&1 < /dev/null &"
+echo $! > /tmp/diatom.pid
+sleep 1
+tr "\0" "\n" < /proc/$(cat /tmp/diatom.pid)/environ | grep "^DIATOM_" || echo "no DIATOM_ settings"
+'''
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "install":
@@ -220,6 +262,12 @@ def main():
         print(r.stdout, end="")
     elif cmd == "rewind":
         rewind(int(sys.argv[2]) if len(sys.argv) > 2 else 1200, int(sys.argv[3]) if len(sys.argv) > 3 else 2)
+    elif cmd == "diatom":
+        extra = sys.argv[2:]
+        if not all(re.fullmatch(r"DIATOM_[A-Z_]+=[A-Za-z0-9_.]*", a) for a in extra):
+            sys.exit("only DIATOM_NAME=value")
+        r = ssh("sh -s", input=DIATOM_RESTART % " ".join(extra))
+        print(r.stdout + r.stderr, end="")
     elif cmd == "run" and len(sys.argv) == 3:
         run(sys.argv[2])
     elif cmd == "parse" and len(sys.argv) == 3:
