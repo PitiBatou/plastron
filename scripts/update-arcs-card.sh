@@ -71,10 +71,13 @@ printf 'Type yes to go on: '
 read -r answer
 [ "$answer" = yes ] || die "nothing written"
 
-# The root, then read back to check it
-sudo dd if="$OUT/rootfs.squashfs" of="$P2" bs=4M conv=fsync status=progress
+# The root, then read back to check it: both past the page cache (oflag and
+# iflag=direct), or the check can pass on what was never written (CLAUDE.md,
+# Cards: a plain dd and cmp once passed with nothing on the card)
+sudo dd if="$OUT/rootfs.squashfs" of="$P2" bs=4M oflag=direct conv=fsync status=progress
 want=$(sha256sum < "$OUT/rootfs.squashfs" | cut -d' ' -f1)
-got=$(sudo head -c "$root_size" "$P2" | sha256sum | cut -d' ' -f1)
+got=$(sudo dd if="$P2" bs=4M count=$(( (root_size + 4194303) / 4194304 )) iflag=direct status=none |
+	head -c "$root_size" | sha256sum | cut -d' ' -f1)
 [ "$got" = "$want" ] || die "$P2 doesn't read back as rootfs.squashfs"
 echo "rootfs: OK"
 
@@ -86,6 +89,8 @@ sudo cp "$OUT/Image" "$mnt/Image"
 sudo cp "$OUT/$DTB" "$mnt/device_trees/$DTB"
 sudo cp "$OUT/extlinux.conf" "$mnt/extlinux/extlinux.conf"
 sync
+# Read from the card, not the cache the copies just filled
+sudo sh -c 'echo 3 > /proc/sys/vm/drop_caches'
 for f in Image "device_trees/$DTB" extlinux/extlinux.conf; do
 	[ "$(sha256sum < "$OUT/${f##*/}")" = "$(sudo sha256sum < "$mnt/$f")" ] ||
 		die "$f on $P1 doesn't match the build's"
