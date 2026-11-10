@@ -207,8 +207,9 @@ static void settings(void)
 	/* Collected first: the inserts would otherwise feed back into the join */
 	struct row { char *k, *v1, *v2; } *rows = NULL;
 	size_t n = 0, cap = 0, i;
+	int rc;
 
-	while (sqlite3_step(st) == SQLITE_ROW) {
+	while ((rc = sqlite3_step(st)) == SQLITE_ROW) {
 		const char *k = (const char *)sqlite3_column_text(st, 0);
 		const char *v1 = (const char *)sqlite3_column_text(st, 1);
 		const char *v2 = (const char *)sqlite3_column_text(st, 2);
@@ -221,6 +222,10 @@ static void settings(void)
 		if (!rows[n].k || !rows[n].v1 || (v2 && !rows[n].v2)) die("out of memory");
 		n++;
 	}
+	/* Only the end of the rows ends this: a read error had ended it as the end
+	 * did, and the settings read so far were merged and committed as all of
+	 * them. die() leaves the transaction uncommitted, so nothing is written. */
+	if (rc != SQLITE_DONE) die("reading card 1's settings");
 	sqlite3_finalize(st);
 
 	for (i = 0; i < n; i++) {
@@ -343,8 +348,19 @@ int main(int argc, char **argv)
 	games();
 	if (g_write) {
 		exec("COMMIT;");
-		/* Into library.db itself, so the result is one file again */
-		exec("PRAGMA main.wal_checkpoint(TRUNCATE);");
+		/* Into library.db itself, so the result is one file again. Its row says
+		 * whether it was: busy, or fewer pages moved than the log holds, and the
+		 * merge is safe but still partly in library.db-wal */
+		{
+			sqlite3_stmt *cp = prep("PRAGMA main.wal_checkpoint(TRUNCATE);");
+
+			if (sqlite3_step(cp) != SQLITE_ROW) die("folding the merge into library.db");
+			if (sqlite3_column_int(cp, 0) != 0 ||
+			    sqlite3_column_int(cp, 1) != sqlite3_column_int(cp, 2))
+				fprintf(stderr, "card2-libmerge: merged, but library.db-wal still holds part of it:"
+				        " library.db is not one file yet (SQLite folds it in when it is next opened and closed)\n");
+			sqlite3_finalize(cp);
+		}
 		check("main", "card 2 (after merging)");
 		pending("after");
 	}
