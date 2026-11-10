@@ -107,26 +107,36 @@ create() {
 # card needed fsck - seen 2026-10-02 after shutdowns that unmounted fine. The
 # flag is bit 1 of VolumeFlags, byte 106 of the boot sector: one od, so a
 # clean boot pays for reading one byte.
+#
+# Returns fsck's status, 0 when there was nothing to check: 0 and 1 (errors
+# corrected) are a sound volume; 4 and up are errors left or a check that
+# failed (exfatprogs' codes), which the caller must not take as repaired.
 repair() {
 	dev=${1:-$DATA}
 	flags=$(od -An -tu1 -j106 -N1 $dev)
-	[ $(( flags & 2 )) -eq 0 ] && return
+	[ $(( flags & 2 )) -eq 0 ] && return 0
 	echo "datapart: $dev was not unmounted cleanly; checking it" > /dev/kmsg
 	fsck.exfat -p $dev > /dev/null 2>&1
-	echo "datapart: fsck.exfat finished with status $?" > /dev/kmsg
+	rc=$?
+	echo "datapart: fsck.exfat finished with status $rc" > /dev/kmsg
+	return $rc
 }
 
 # The same for a FAT card 2. Linux marks a FAT volume dirty while it is
 # mounted and clears the mark on a clean unmount: bit 0 of the boot sector's
 # state byte, 65 on FAT32 and 37 on FAT12/16 (FAT32 says so at byte 82)
+# Returns fsck.fat's status: 0 and 1 (errors found and, with -a, repaired)
+# are sound; 2 and up mean the card wasn't checked (dosfstools' codes).
 repair_fat() {
 	off=37
 	[ "$(dd if=$1 bs=1 skip=82 count=5 2> /dev/null)" = FAT32 ] && off=65
 	flags=$(od -An -tu1 -j$off -N1 $1)
-	[ $(( flags & 1 )) -eq 0 ] && return
+	[ $(( flags & 1 )) -eq 0 ] && return 0
 	echo "datapart: $1 was not unmounted cleanly; checking it" > /dev/kmsg
 	fsck.fat -a $1 > /dev/null 2>&1
-	echo "datapart: fsck.fat finished with status $?" > /dev/kmsg
+	rc=$?
+	echo "datapart: fsck.fat finished with status $rc" > /dev/kmsg
+	return $rc
 }
 
 # A card in slot 2, by its card-detect line (GPIO2_B2, active low), read
@@ -243,11 +253,22 @@ card2() {
 		card2_refuse "looks like a system card (its ${label:-unlabelled} partition has $f)"
 		return 0
 	done
-	umount $MOUNT2
+	# Never checked or written while that look still holds it
+	umount $MOUNT2 || {
+		card2_refuse "stayed mounted after a read-only look"
+		return 0
+	}
+	# Optional, so refused when its check left errors or failed, rather than
+	# written to (card 1 alone then, as with no card 2)
+	bad=
 	case $type in
-	exfat) repair $part2 ;;
-	vfat) repair_fat $part2 ;;
+	exfat) repair $part2; rc=$?; [ $rc -ge 4 ] && bad=1 || bad= ;;
+	vfat) repair_fat $part2; rc=$?; [ $rc -ge 2 ] && bad=1 || bad= ;;
 	esac
+	[ -n "$bad" ] && {
+		card2_refuse "failed its filesystem check (fsck status $rc)"
+		return 0
+	}
 	echo 2048 > /sys/block/mmcblk2/queue/read_ahead_kb
 	mount -t $type -o $opts $part2 $MOUNT2 || {
 		card2_refuse "($type) would not mount"
@@ -313,7 +334,11 @@ start() {
 		}
 		new=1
 	else
-		repair
+		# Mounted however its check ends: it holds the games and the saves,
+		# and the device has nothing without it. Errors left are said
+		# plainly rather than passed over as repaired
+		repair || [ $? -lt 4 ] || echo "datapart: the games partition has errors fsck.exfat" \
+			"could not repair (status $rc); mounting it anyway: back it up and check it on a computer" > /dev/kmsg
 	fi
 	mkdir -p $MOUNT
 	mount -t exfat -o noatime $DATA $MOUNT || return 1
