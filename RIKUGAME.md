@@ -8,6 +8,15 @@ TrimUI Brick: `buildroot/configs/arcs_defconfig`, `buildroot/board/arcs/`
 card layout, the system's scripts), and `scripts/update-arcs-card.sh` and
 `scripts/deploy-arcs-boot.sh`. `make arcs` builds its card image.
 
+## Checks before a card leaves the bench
+
+`make check-arcs` runs TortOS's `make check` and diatom's `make check-all` in
+their checkouts (`TORTOS_SRC`, `DIATOM_SRC`): every check of the two programs a
+card carries, diatom's integration tests against a freshly built desktop binary,
+and the comparison of the two copies of `arcs_pads.h`. Run it, and have it pass,
+before building a card for anyone else; `make arcs` doesn't run it, as it builds
+in Docker.
+
 ## Trying shaders
 
 The workspace's `workbench/looks/arcs-looks.py` (outside the repos) turns

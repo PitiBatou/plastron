@@ -50,6 +50,16 @@ arcs: builder volume
 	docker run --rm -t -e FLAVOR=arcs -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE) sh /src/scripts/build.sh
 	$(MAKE) copy-out OUTPUT=output-arcs CARD=arcs-sdcard.img
 
+# RikuGame: every check of the two programs an ARC-S card carries, on the
+# host, before a card build that leaves the bench: TortOS's `make check`, and
+# diatom's `make check-all`, which builds its desktop binary and stub core so
+# no integration test passes by not running. Both compare arcs_pads.h with
+# the other's copy. Not a prerequisite of `arcs`, which builds in Docker.
+.PHONY: check-arcs
+check-arcs:
+	$(MAKE) -C $(TORTOS_SRC) check DIATOM_SRC=$(DIATOM_SRC)
+	$(MAKE) -C $(DIATOM_SRC) check-all TORTOS_SRC=$(TORTOS_SRC)
+
 # The TrimUI Brick's system (configs/brick_defconfig), in output-brick.
 # Imagination's GPU libraries for it are closed and never committed: they
 # come from BRICK_GPU, the userspace half of DDK 1.11@5516664 from the Sonic
