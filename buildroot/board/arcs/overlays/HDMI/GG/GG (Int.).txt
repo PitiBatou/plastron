@@ -1,3 +1,5 @@
 rect=400 36 1120 1008
 source=drawn by ~/Developer/shelf-art/gg-hdmi/gg-flat.py (outside the repos): Wikimedia Commons' Game_gear_us-jp_logo.svg and SEGA_logo_(no_R_mark).svg (public domain, Sega's trademarks; SEGA recoloured white as printed), Poppins Medium (SIL OFL 1.1)
 by=RikuGame, after a Retroid Pocket 5 Game Gear overlay
+led=Watomsk/Overlays, GBC.png (1080p): the power LED and POWER, as is
+license=the LED: none stated; ask Watomsk before bundling

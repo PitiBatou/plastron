@@ -179,6 +179,9 @@ Diatom's.
                    Poppins Medium (SIL OFL 1.1). Made outside the repos, in
                    the workspace's shelf-art/gg-hdmi, which keeps the script,
                    the SVGs and the font with its license.
+                   Its power LED and POWER label are Watomsk's, copied as is
+                   from his GBC overlay (shelf-art/gg-hdmi/add-led.py): no
+                   license stated, so GG/ too needs his permission first.
 
   buildroot/board/px2/patches/linux/
                    Patches to the Linux kernel, from ROCKNIX and from
