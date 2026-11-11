@@ -73,30 +73,59 @@ detach() {
 	[ -n "$c" ] && [ -e $H5/$c ] && echo $c > $H5/unbind 2> /dev/null
 }
 
-running() {
-	p=$(cat "$1" 2> /dev/null)
-	[ -n "$p" ] && [ -d "/proc/$p" ]
+# A process's start time, in clock ticks after boot: its stat's field 22,
+# counted after the name (field 2, in brackets, which may hold spaces).
+# Nothing for a zombie (field 3 Z): exited, only not yet reaped
+started() {
+	s=$(cat /proc/$1/stat 2> /dev/null) || return 1
+	set -- ${s##*) }
+	[ "$1" = Z ] && return 1
+	shift 19
+	echo $1
 }
 
-# name: the PID file's; then the command, which must stay in the foreground
+# Each daemon's PID in $RUN/NAME.pid (a bare PID, as launch.sh's bt_follow
+# reads bluetoothd's) and its start time in $RUN/NAME.start. Running only if
+# that PID is alive with that start time: a PID reused by another process
+# after the daemon died has another, and is never taken for it, or signalled
+running() {
+	p=$(cat $RUN/$1.pid 2> /dev/null) && t=$(cat $RUN/$1.start 2> /dev/null) &&
+		[ -n "$p" ] && [ -n "$t" ] && [ "$(started $p)" = "$t" ]
+}
+
+# name: the PID file's; then the command, which must stay in the foreground.
+# One gone before its start time could be read is reported, and not recorded
 daemon() {
 	n=$1
 	shift
-	running $RUN/$n.pid && return 0
+	running $n && return 0
 	"$@" > /dev/null 2>&1 &
-	echo $! > $RUN/$n.pid
+	p=$!
+	if ! t=$(started $p) || [ -z "$t" ]; then
+		echo "bluetooth: $n exited at once" > /dev/kmsg
+		rm -f $RUN/$n.pid $RUN/$n.start
+		return 1
+	fi
+	echo $p > $RUN/$n.pid
+	echo $t > $RUN/$n.start
 }
 
+# TERM, then up to 2 s for it to go. One still running is reported and its
+# files kept, so start sees it and a later stop tries again; a stale file
+# (its process gone, or the PID another's) is only removed
 stopd() {
-	p=$(cat $RUN/$1.pid 2> /dev/null)
-	if [ -n "$p" ]; then
-		kill "$p" 2> /dev/null
+	if running $1; then
+		kill $(cat $RUN/$1.pid) 2> /dev/null
 		for i in $(seq 1 20); do
-			[ -d "/proc/$p" ] || break
+			running $1 || break
 			sleep 0.1
 		done
+		if running $1; then
+			echo "bluetooth: $1 didn't stop on TERM within 2 s" > /dev/kmsg
+			return 1
+		fi
 	fi
-	rm -f $RUN/$1.pid
+	rm -f $RUN/$1.pid $RUN/$1.start
 }
 
 start() {
@@ -105,7 +134,7 @@ start() {
 	# lost at power-off; Muse's stall report saves a copy to the card
 	daemon syslogd syslogd -n -C64
 	state
-	if ! running $RUN/dbus.pid; then
+	if ! running dbus; then
 		mkdir -p /run/dbus
 		daemon dbus dbus-daemon --system --nofork --nopidfile
 	fi
