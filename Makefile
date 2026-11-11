@@ -59,6 +59,7 @@ arcs: builder volume
 check-arcs:
 	$(MAKE) -C $(TORTOS_SRC) check DIATOM_SRC=$(DIATOM_SRC)
 	$(MAKE) -C $(DIATOM_SRC) check-all TORTOS_SRC=$(TORTOS_SRC)
+	sh scripts/datapart-check.sh
 
 # The TrimUI Brick's system (configs/brick_defconfig), in output-brick.
 # Imagination's GPU libraries for it are closed and never committed: they

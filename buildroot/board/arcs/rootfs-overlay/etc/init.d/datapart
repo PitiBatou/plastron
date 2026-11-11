@@ -274,13 +274,7 @@ card2() {
 		card2_refuse "($type) would not mount"
 		return 0
 	}
-	mount --bind $MOUNT $CARD1_VIEW
-	used=
-	for f in $CARD2_FOLDERS; do
-		card2_has "$f" || continue
-		mkdir -p "$MOUNT/$f"
-		mount --bind "$MOUNT2/$f" "$MOUNT/$f" && used="$used $f"
-	done
+	card2_bind || return 0
 	echo "datapart: card 2 ($type${label:+, $label}) mounted at $MOUNT2; used for:${used:- nothing (none of its folders)}" > /dev/kmsg
 	# The warning off the boot's path (0.16-0.18 s with cold caches,
 	# 2026-11-02): card 1 stays readable at CARD1_VIEW, and the stamp is
@@ -290,6 +284,37 @@ card2() {
 		mkdir -p "${CARD2_STAMP%/*}"
 		touch "$CARD2_STAMP"
 	} &
+}
+
+# Card 1's view, then each of card 2's folders over card 1's: all of them or
+# none. A bind that failed part-way had games from card 2 and saves on card 1
+# (or the library on card 1 and saves on card 2), silently; now the binds made
+# are undone, last first, card 2 is let go and refused, and the device runs on
+# card 1 alone, as with no card 2. Folders card 2 doesn't have are skipped, as
+# ever. Sets used (the folders bound); false when card 2 was refused.
+card2_bind() {
+	mount --bind $MOUNT $CARD1_VIEW || {
+		umount $MOUNT2
+		card2_refuse "(card 1's view at $CARD1_VIEW would not bind)"
+		return 1
+	}
+	used=
+	for f in $CARD2_FOLDERS; do
+		card2_has "$f" || continue
+		if mkdir -p "$MOUNT/$f" && mount --bind "$MOUNT2/$f" "$MOUNT/$f"; then
+			used="$used $f"
+			continue
+		fi
+		for u in $(echo $used | tr ' ' '\n' | sed '1!G;h;$!d'); do
+			umount "$MOUNT/$u" || echo "datapart: couldn't undo card 2's $u" > /dev/kmsg
+		done
+		umount $CARD1_VIEW
+		umount $MOUNT2
+		card2_refuse "($f would not bind over card 1's)"
+		used=
+		return 1
+	done
+	return 0
 }
 
 # Saves and states written to card 1 while card 2 was out, now hidden under
