@@ -1,7 +1,7 @@
 #!/bin/sh
 # Assemble the image using the checked-in ARC-S bootloader artifacts and
 # verify sectors 64-32767 against their recorded region hash. Artifact
-# provenance is documented in RIKUGAME.md and THIRD-PARTY.md.
+# provenance is documented in THIRD-PARTY.md.
 set -eu
 BOARD_DIR=$(dirname "$0")
 

@@ -8,6 +8,9 @@ TrimUI Brick: `buildroot/configs/arcs_defconfig`, `buildroot/board/arcs/`
 card layout, the system's scripts), and `scripts/update-arcs-card.sh` and
 `scripts/deploy-arcs-boot.sh`. `make arcs` builds its card image.
 
+Why the ARC-S code is the way it is, with the measurements and sources behind
+each choice, is in [DECISIONS.md](DECISIONS.md).
+
 ## Checks before a card leaves the bench
 
 `make check-arcs` runs TortOS's `make check` and diatom's `make check-all` in

@@ -9,7 +9,7 @@
  * and longer matching sessions; otherwise keep destination values. Snapshot
  * both existing databases before writing; never copy WAL files between cards.
  * The operator must stop TortOS first; card2-migrate checks for it but does
- * not stop it. Key formats are in plastron's RIKUGAME.md. */
+ * not stop it. Key formats are in plastron's DECISIONS.md. */
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
