@@ -8,15 +8,15 @@
 #   card2-migrate --copy FOLDER...   copy it (--copy may come anywhere)
 #   ... --newer                      also replace card 2's older copies
 #
-# FOLDER is one of datapart's: Roms Bios Music Audiobooks Overlays Saves
-# .userdata/shared. A file card 2 already has is left as it is and reported,
-# as the same or as different, and if different, which card's is newer (by
-# its time). With --newer, a card-2 file older than card 1's is replaced by
-# card 1's, the older one moved first to card 2's
-# .card2-migrate/replaced-<date>-<pid>/ (a save made without card 2, newer
-# than card 2's copy of it). Each copied file is compared with its source
-# afterwards. Nothing on card 1 is changed or deleted. Card 2 uses a folder
-# it didn't have at boot from the next boot.
+# FOLDER is one of card 2's (/etc/arcs-card2.conf): Roms Bios Music
+# Audiobooks Overlays Saves .userdata/shared. A file card 2 already has is
+# left as it is and reported, as the same or as different, and if different,
+# which card's is newer (by its time). With --newer, a card-2 file older
+# than card 1's is replaced by card 1's, the older one moved first to card
+# 2's .card2-migrate/replaced-<date>-<pid>/ (a save made without card 2,
+# newer than card 2's copy of it). Each copied file is compared with its
+# source afterwards. Nothing on card 1 is changed or deleted. Card 2 uses a
+# folder it didn't have at boot from the next boot.
 #
 # Except TortOS's library.db (.userdata/shared/.tortos), a SQLite database
 # whose newest rows are in library.db-wal: never copied as files, which
@@ -27,10 +27,14 @@
 # after.
 set -u
 
-CARD1=/mnt/.card1
-CARD2=/mnt/SDCARD2
-MOUNT=/mnt/SDCARD
-FOLDERS="Roms Bios Music Audiobooks Overlays Saves .userdata/shared"
+# Card 2's layout, shared with datapart
+. "${CARD2_CONF:-/etc/arcs-card2.conf}"
+CARD1=$CARD1_VIEW
+CARD2=$MOUNT2
+FOLDERS=$CARD2_FOLDERS
+MOUNTS=/proc/mounts
+# scripts/card2-migrate-check.sh runs this on the host, with folders for these
+[ -n "${CARD2_MIGRATE_TEST:-}" ] && . "$CARD2_MIGRATE_TEST"
 LIB=.tortos/library.db
 
 die() {
@@ -49,8 +53,8 @@ for a in "$@"; do
 done
 [ $# -gt 0 ] || die "usage: card2-migrate [--copy] [--newer] FOLDER... (FOLDER: $FOLDERS)"
 replaced=$CARD2/.card2-migrate/replaced-$(date -u +%Y%m%d-%H%M%S)-$$
-grep -q " $CARD2 " /proc/mounts || die "no card 2 in use (datapart mounts it at boot)"
-grep -q " $CARD1 " /proc/mounts || die "card 1's view isn't mounted at $CARD1"
+grep -q " $CARD2 " $MOUNTS || die "no card 2 in use (datapart mounts it at boot)"
+grep -q " $CARD1 " $MOUNTS || die "card 1's view isn't mounted at $CARD1"
 
 lib=
 for f in "$@"; do
@@ -78,8 +82,10 @@ put() {
 	}
 }
 
-list=/tmp/card2-migrate.$$
-trap 'rm -f $list' EXIT
+list=${TMPDIR:-/tmp}/card2-migrate.$$
+trap 'rm -f $list $list.all' EXIT
+nl='
+'
 total_new=0 total_same=0 total_diff=0 total_rep=0 total_old=0 total_bad=0
 for f in "$@"; do
 	src=$CARD1/$f
@@ -88,11 +94,30 @@ for f in "$@"; do
 		echo "$f: nothing on card 1"
 		continue
 	fi
-	# library.db and its sidecars are merged below, not copied
-	(cd "$src" && find . -type f) | sed 's|^\./||' |
-		grep -vxE '\.tortos/library\.db(-wal|-shm|-journal)?' > $list
-	new=0 copied=0 same=0 diff=0 rep=0 old=0 bad=0
-	while read -r rel; do
+	# The whole list first, and only if the scan finished: a folder that
+	# can't be read whole is reported and nothing of it copied, rather than
+	# a part copied and called done. A line a file, so a name with a newline
+	# in it (in itself or a folder above) can't be listed: reported and left
+	# on card 1, never split into two. library.db and its sidecars are
+	# merged below, not copied
+	if ! (cd "$src" && find . -type f ! -path "*$nl*") > $list.all; then
+		echo "$f: FAILED, card 1's folder couldn't be read whole: nothing copied from it"
+		total_bad=$((total_bad + 1))
+		continue
+	fi
+	odd=$(cd "$src" && find . -type f -path "*$nl*" -print0 | tr -cd '\0' | wc -c)
+	if [ "$odd" -gt 0 ]; then
+		echo "  FAILED: $odd file(s) with a line break in the name, left on card 1 (rename them on a PC)"
+	fi
+	sed 's|^\./||' $list.all | grep -vxE '\.tortos/library\.db(-wal|-shm|-journal)?' > $list
+	[ $? -le 1 ] || {
+		echo "$f: FAILED, the list couldn't be made: nothing copied from it"
+		total_bad=$((total_bad + 1))
+		continue
+	}
+	new=0 copied=0 same=0 diff=0 rep=0 old=0 bad=$odd
+	# IFS= : a name's leading and trailing spaces are its own
+	while IFS= read -r rel; do
 		s=$src/$rel
 		d=$dst/$rel
 		if [ -e "$d" ]; then
@@ -141,7 +166,7 @@ for f in "$@"; do
 	done < $list
 	if [ -n "$copy" ]; then
 		echo "$f: copied $copied, replaced $rep, already on card 2 $same, different on card 2 (kept) $diff, failed $bad"
-		grep -q " $MOUNT/$f " /proc/mounts ||
+		grep -q " $MOUNT/$f " $MOUNTS ||
 			echo "$f: card 2 uses it from the next boot"
 	else
 		echo "$f: would copy $new; would replace $rep; already on card 2 $same; different on card 2 (would keep card 2's) $diff"

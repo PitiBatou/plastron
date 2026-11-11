@@ -60,6 +60,19 @@ out=$(sh "$T/bind-run.sh" "$T/bind.sh" "$T/bind.log")
 echo "$out"
 fails=$((fails + $(echo "$out" | grep -c '^FAIL')))
 
+# One card 2 layout: datapart and card2-migrate both read /etc/arcs-card2.conf,
+# which names all four, and neither names a folder list of its own
+O=$(dirname "$0")/../buildroot/board/arcs/rootfs-overlay
+M=$O/usr/sbin/card2-migrate
+if (set -u; . "$O/etc/arcs-card2.conf"; [ -n "$MOUNT$MOUNT2$CARD1_VIEW" ] &&
+	[ "$(echo $CARD2_FOLDERS | wc -w)" -eq 7 ]) &&
+	grep -q '^\. /etc/arcs-card2.conf$' "$D" && grep -q 'arcs-card2.conf}"$' "$M" &&
+	! grep -qE '^(CARD2_FOLDERS|FOLDERS)="' "$D" "$M"; then
+	echo "ok   card 2's layout: one file, read by datapart and card2-migrate"
+else
+	echo "FAIL card 2's layout isn't one file read by both"; fails=$((fails + 1))
+fi
+
 sh -n "$D" || { bad "datapart's syntax"; }
 if [ $fails -ne 0 ]; then echo "$fails datapart check(s) failed"; exit 1; fi
 echo "ok: datapart's fsck results and card 2's binds"

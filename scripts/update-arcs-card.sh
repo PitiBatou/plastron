@@ -24,8 +24,6 @@ VOLUME=plastron-work
 IMAGE=plastron-builder
 DTB=rk3566-anbernic-rg-arc-s.dtb
 OUT=out/arcs-update
-BOOT_UUID=3d4531bb-dc78-4f7a-a996-10bb7da5608b
-ROOT_UUID=ba3dd5af-74fe-4dce-9aff-471a5312e2ea
 
 die() {
 	echo "update-arcs-card: $*" >&2
@@ -33,22 +31,9 @@ die() {
 }
 
 [ -n "$CARD" ] || die "usage: sh scripts/update-arcs-card.sh /dev/sdX"
-[ -b "$CARD" ] || die "$CARD is not a block device"
-case $CARD in
-*[0-9]) P1=${CARD}p1 P2=${CARD}p2 ;;	# /dev/mmcblk0, /dev/nvme0n1
-*) P1=${CARD}1 P2=${CARD}2 ;;		# /dev/sdg
-esac
-
-# Ours, or nothing is written
-[ "$(lsblk -dno PARTUUID "$P1" 2>/dev/null)" = $BOOT_UUID ] ||
-	die "$P1 isn't an ARC-S boot partition (partition UUID)"
-[ "$(lsblk -dno LABEL "$P1" 2>/dev/null)" = ARCSBOOT ] ||
-	die "$P1 isn't labelled ARCSBOOT"
-[ "$(lsblk -dno PARTUUID "$P2" 2>/dev/null)" = $ROOT_UUID ] ||
-	die "$P2 isn't an ARC-S root partition (partition UUID)"
-if lsblk -no MOUNTPOINTS "$CARD" | grep -q .; then
-	die "something on $CARD is mounted (unmount it first: udisksctl unmount -b $P1)"
-fi
+# Ours, or nothing is written (scripts/arcs-card-layout.sh)
+. scripts/arcs-card-layout.sh
+arcs_card_check "$CARD"
 
 # The build's files, out of the Docker volume
 mkdir -p "$OUT"

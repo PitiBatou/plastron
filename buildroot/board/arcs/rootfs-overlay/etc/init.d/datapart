@@ -22,20 +22,10 @@
 # by folder, so a system card that fails loses none of the game side.
 
 CARD=/dev/mmcblk1
-MOUNT=/mnt/SDCARD
 CARD2=/dev/mmcblk2
-MOUNT2=/mnt/SDCARD2
-# Card 1 as it is, under whatever card 2 covers: the warning and card2-migrate
-# read it there
-CARD1_VIEW=/mnt/.card1
-# The folders card 2 may provide, each only if it has it. The game side:
-# TortOS's Roms (with their box art and achievement sets), Bios, Music,
-# Audiobooks, Overlays and Saves (battery saves), and .userdata/shared (save
-# states and the autosave, and library.db: favourites, play time, earned and
-# still-to-send achievements, core options). Never TortOS itself or
-# .userdata/arcs, which are this device's: its settings, Wi-Fi networks and
-# logins. card2-migrate's list is this one
-CARD2_FOLDERS="Roms Bios Music Audiobooks Overlays Saves .userdata/shared"
+# MOUNT, MOUNT2, CARD1_VIEW and CARD2_FOLDERS: card 2's layout, shared with
+# card2-migrate
+. /etc/arcs-card2.conf
 # Touched on card 1 at each boot that uses card 2: saves and states on card 1
 # newer than it were written while card 2 was out
 CARD2_STAMP=$MOUNT/.plastron/card2-seen

@@ -50,16 +50,29 @@ arcs: builder volume
 	docker run --rm -t -e FLAVOR=arcs -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE) sh /src/scripts/build.sh
 	$(MAKE) copy-out OUTPUT=output-arcs CARD=arcs-sdcard.img
 
-# RikuGame: every check of the two programs an ARC-S card carries, on the
-# host, before a card build that leaves the bench: TortOS's `make check`, and
-# diatom's `make check-all`, which builds its desktop binary and stub core so
-# no integration test passes by not running. Both compare arcs_pads.h with
-# the other's copy. Not a prerequisite of `arcs`, which builds in Docker.
-.PHONY: check-arcs
+# RikuGame: every check of what an ARC-S card carries, on the host, before a
+# card build that leaves the bench: TortOS's `make check`, and diatom's `make
+# check-all`, which builds its desktop binary and stub core so no
+# integration test passes by not running (both compare the controller
+# headers with the other's copy); then plastron's own ARC-S scripts, with
+# stand-ins for the device, the card and SSH (check-arcs-scripts). Not a
+# prerequisite of `arcs`, which builds in Docker.
+.PHONY: check-arcs check-arcs-scripts
 check-arcs:
 	$(MAKE) -C $(TORTOS_SRC) check DIATOM_SRC=$(DIATOM_SRC)
 	$(MAKE) -C $(DIATOM_SRC) check-all TORTOS_SRC=$(TORTOS_SRC)
+	$(MAKE) --no-print-directory check-arcs-scripts
+
+# datapart (card 2's binds, fsck results, card 2's layout), card2-migrate,
+# card2-libmerge on TortOS's schema, the Bluetooth daemons' PID files, the
+# kernel deploy's rollback, and the card writers' layout check
+check-arcs-scripts:
 	sh scripts/datapart-check.sh
+	sh scripts/card2-migrate-check.sh
+	TORTOS_SRC=$(TORTOS_SRC) sh scripts/card2-libmerge-check.sh
+	sh scripts/bluetooth-check.sh
+	sh scripts/deploy-arcs-boot-check.sh
+	sh scripts/arcs-card-layout-check.sh
 
 # The TrimUI Brick's system (configs/brick_defconfig), in output-brick.
 # Imagination's GPU libraries for it are closed and never committed: they
