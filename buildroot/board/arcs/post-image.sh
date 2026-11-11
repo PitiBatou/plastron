@@ -1,10 +1,7 @@
 #!/bin/sh
-# Assemble out/sdcard.img from the kernel, device tree, extlinux.conf, root
-# filesystem and the bootloader built here (bootloader/: make
-# arcs-bootloader's idbloader.bin and uboot.itb, U-Boot and TF-A from source
-# with Rockchip's DDR and miniloader blobs), then check it landed on the
-# card exactly as built: sectors 64 to 32767 of the image against the
-# region make arcs-bootloader wrote (bootloader/region.sha256).
+# Assemble the image using the checked-in ARC-S bootloader artifacts and
+# verify sectors 64-32767 against their recorded region hash. Artifact
+# provenance is documented in RIKUGAME.md and THIRD-PARTY.md.
 set -eu
 BOARD_DIR=$(dirname "$0")
 

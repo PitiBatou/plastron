@@ -63,18 +63,11 @@ create() {
 	echo "datapart: $DATA formatted as exFAT, label $DATA_LABEL" > /dev/kmsg
 }
 
-# A partition that was not unmounted cleanly (a flat battery, a pulled cable)
-# is checked and repaired before it is mounted. Linux will not do it, and will
-# not forget it either: a volume that is dirty when mounted stays dirty for
-# good, however cleanly it is unmounted after (fs/exfat keeps the flag as
-# persistent), so one bad power-off had every later boot warning that the
-# card needed fsck - seen 2026-10-02 after shutdowns that unmounted fine. The
-# flag is bit 1 of VolumeFlags, byte 106 of the boot sector: one od, so a
-# clean boot pays for reading one byte.
-#
-# Returns fsck's status, 0 when there was nothing to check: 0 and 1 (errors
-# corrected) are a sound volume; 4 and up are errors left or a check that
-# failed (exfatprogs' codes), which the caller must not take as repaired.
+# Repair dirty exFAT before mounting; a clean unmount alone does not clear a
+# previously persistent dirty flag. Test VolumeFlags bit 1 at boot-sector
+# byte 106. Return fsck.exfat's status, 0 when clean: 0 and 1 are sound; 4
+# and up mean errors left or a failed check, which the caller must not take
+# as repaired.
 repair() {
 	dev=${1:-$DATA}
 	flags=$(od -An -tu1 -j106 -N1 $dev)
@@ -86,11 +79,9 @@ repair() {
 	return $rc
 }
 
-# The same for a FAT card 2. Linux marks a FAT volume dirty while it is
-# mounted and clears the mark on a clean unmount: bit 0 of the boot sector's
-# state byte, 65 on FAT32 and 37 on FAT12/16 (FAT32 says so at byte 82)
-# Returns fsck.fat's status: 0 and 1 (errors found and, with -a, repaired)
-# are sound; 2 and up mean the card wasn't checked (dosfstools' codes).
+# Check FAT dirty-state bit 0 at byte 65 for FAT32, or 37 for FAT12/16,
+# before repairing card 2. Return fsck.fat's status: 0 and 1 are sound; 2 and
+# up mean the card was not checked.
 repair_fat() {
 	off=37
 	[ "$(dd if=$1 bs=1 skip=82 count=5 2> /dev/null)" = FAT32 ] && off=65

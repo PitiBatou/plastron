@@ -1,27 +1,17 @@
 #!/bin/sh
-# Kernel-only iterations on the RG ARC-S, without writing a card: puts the
-# kernel and device tree from the last make arcs onto the running device's
-# boot partition over SSH (ssh arcs), keeping the ones they replace as
-# Image.prev and rk3566-anbernic-rg-arc-s.dtb.prev. Changes to the root
-# filesystem still need a card written from out/arcs-sdcard.img.
+# Deploy the latest ARC-S kernel and DTB over ssh arcs without writing a
+# card.
 #
 #   sh scripts/deploy-arcs-boot.sh
 #
-# It doesn't reboot the device; it prints the command to.
-#
-# The device's half is scripts/arcs-boot-swap.sh, copied to its /tmp first:
-# the boot partition mounted at /tmp/boot (the root is read-only, /tmp is
-# RAM), the new files written beside the live ones as .new, checked against
-# their SHA-256, and only then renamed in, any failed rename undone. The live
-# files stay in place through every earlier step, and a step that fails
-# removes the .new files. The 64 MB partition holds two kernels: the .prev
-# ones go first when there isn't room for the new. Sent with cat over SSH:
-# the device has no scp server. scripts/deploy-arcs-boot-check.sh tests both
-# halves on the host (make check-arcs).
-#
-# ARCS_HOST, ARCS_BOOT_MNT, ARCS_BOOT_SWAP and ARCS_BOOT_OUT are for that
-# test: the host to reach, the mount point, where the helper goes, and a
-# folder already holding Image and the DTB.
+# arcs-boot-swap.sh, copied to the device, stages them as .new beside the
+# live files on the boot partition (mounted at /tmp/boot), checks their
+# SHA-256, then renames them in, undoing any failed rename; the replaced
+# files stay as .prev. The partition holds two kernels, so older .prev files
+# go first when space is short. Files are sent with cat: the device has no
+# scp server. Print the reboot command; do not reboot automatically. Root
+# filesystem changes need a card update. ARCS_HOST, ARCS_BOOT_MNT,
+# ARCS_BOOT_SWAP and ARCS_BOOT_OUT are for deploy-arcs-boot-check.sh.
 set -eu
 cd "$(dirname "$0")/.."
 

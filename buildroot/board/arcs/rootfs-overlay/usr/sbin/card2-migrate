@@ -1,30 +1,16 @@
 #!/bin/sh
-# Copies folders from card 1 to card 2, the RG ARC-S's second SD card: the
-# deliberate step datapart never takes by itself. Card 1's files are read
-# where datapart keeps card 1 visible under card 2's folders (/mnt/.card1),
-# so what card 2 already hides can be copied too.
+# Copy selected folders from card 1 (/mnt/.card1) to card 2.
 #
 #   card2-migrate FOLDER...          what would be copied (nothing is written)
 #   card2-migrate --copy FOLDER...   copy it (--copy may come anywhere)
 #   ... --newer                      also replace card 2's older copies
 #
-# FOLDER is one of card 2's (/etc/arcs-card2.conf): Roms Bios Music
-# Audiobooks Overlays Saves .userdata/shared. A file card 2 already has is
-# left as it is and reported, as the same or as different, and if different,
-# which card's is newer (by its time). With --newer, a card-2 file older
-# than card 1's is replaced by card 1's, the older one moved first to card
-# 2's .card2-migrate/replaced-<date>-<pid>/ (a save made without card 2,
-# newer than card 2's copy of it). Each copied file is compared with its
-# source afterwards. Nothing on card 1 is changed or deleted. Card 2 uses a
-# folder it didn't have at boot from the next boot.
-#
-# Except TortOS's library.db (.userdata/shared/.tortos), a SQLite database
-# whose newest rows are in library.db-wal: never copied as files, which
-# would put one card's -wal beside the other's database. card2-libmerge
-# merges it instead (play time, favourites, achievements and the rest; see
-# there), after saving both cards' whole to card 1's .userdata/arcs. TortOS
-# must be stopped for that (it has card 2's open), and the device rebooted
-# after.
+# FOLDER is one of /etc/arcs-card2.conf's. Default is a dry run; --copy
+# writes, and --newer replaces older destination files after moving them to
+# card 2's .card2-migrate/replaced-<date>-<pid>/. A folder is listed whole
+# before anything is copied, or not copied at all. Verify copies and leave
+# sources intact. Merge library.db through card2-libmerge instead of copying
+# SQLite sidecars. Stop TortOS before database writes and reboot afterward.
 set -u
 
 # Card 2's layout, shared with datapart

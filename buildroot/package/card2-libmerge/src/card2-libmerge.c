@@ -1,35 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/*
- * card2-libmerge: merges card 1's TortOS library.db into card 2's, for the
- * RG ARC-S's second SD card (card2-migrate runs it for .userdata/shared).
+/* Merge card-1 library rows into card 2, with a dry run by default and
+ * --write BACKUPS for changes.
  *
- *   card2-libmerge CARD1_DB CARD2_DB                what would change
- *   card2-libmerge --write BACKUPS CARD1_DB CARD2_DB   merge it
+ *   card2-libmerge CARD1_DB CARD2_DB                  what would change
+ *   card2-libmerge --write BACKUPS CARD1_DB CARD2_DB  merge it
  *
- * library.db is a database, not a file to copy: SQLite in WAL mode, where the
- * newest rows live in library.db-wal beside it. Copying one card's -wal next
- * to the other card's library.db would replay its pages onto the wrong file,
- * and keeping card 2's file whole would lose what this ARC-S recorded on
- * card 1. So it is merged row by row, by what each row is (TortOS's keys:
- * src/db.c, stats.c, cheevos.c, favorites.c, platform.c, main.c):
- *
- *   sess.<start>.<clock>.<tag>\t<file>   play sessions, one row each, so
- *            card 1's are added and each game's play time is the sum of both
- *            cards'. The same key on both is the same session: the longer kept
- *   fav.<tag>\t<file>                    favourites: added
- *   chv.<game>.<id>                      earned achievements, "s" sent or
- *            "p" pending: added, and "s" wins over "p" (a pending one card 1
- *            already sent isn't sent again)
- *   museart.<dir>, the games table       added; a different one keeps card 2's
- *   coreopt.*, turbo.*, anything else    added; a different one keeps card
- *            2's, and each difference is listed
- *
- * Card 1's database is only read. Before writing, both are saved whole into
- * BACKUPS (VACUUM INTO: one file each, with no -wal to go astray), and
- * card 2's is checked before and after. Nothing may have card 2's database
- * open meanwhile: card2-migrate refuses to write while TortOS, diatom or
- * Muse runs, and asks for TortOS to be stopped first.
- */
+ * Union favorites, achievements and play sessions; prefer sent achievements
+ * and longer matching sessions; otherwise keep destination values. Snapshot
+ * both existing databases before writing; never copy WAL files between cards.
+ * The operator must stop TortOS first; card2-migrate checks for it but does
+ * not stop it. Key formats are in plastron's RIKUGAME.md. */
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
