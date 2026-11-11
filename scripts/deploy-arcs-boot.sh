@@ -9,47 +9,68 @@
 #
 # It doesn't reboot the device; it prints the command to.
 #
-# The boot partition is mounted at /tmp/boot, as the root is read-only and
-# /tmp is RAM. The current files are renamed to .prev before the new ones go
-# on, as the 64 MB partition can't hold three kernels, and put back if the
-# new ones don't arrive whole. scp -O: the device's scp is dropbear's, which
-# speaks only the original SCP protocol, not OpenSSH's default SFTP.
+# The device's half is scripts/arcs-boot-swap.sh, copied to its /tmp first:
+# the boot partition mounted at /tmp/boot (the root is read-only, /tmp is
+# RAM), the new files written beside the live ones as .new, checked against
+# their SHA-256, and only then renamed in, any failed rename undone. The live
+# files stay in place through every earlier step, and a step that fails
+# removes the .new files. The 64 MB partition holds two kernels: the .prev
+# ones go first when there isn't room for the new. Sent with cat over SSH:
+# the device has no scp server. scripts/deploy-arcs-boot-check.sh tests both
+# halves on the host (make check-arcs).
+#
+# ARCS_HOST, ARCS_BOOT_MNT, ARCS_BOOT_SWAP and ARCS_BOOT_OUT are for that
+# test: the host to reach, the mount point, where the helper goes, and a
+# folder already holding Image and the DTB.
 set -eu
 cd "$(dirname "$0")/.."
 
 VOLUME=plastron-work
 IMAGE=plastron-builder
 DTB=rk3566-anbernic-rg-arc-s.dtb
-OUT=out/arcs-boot
+HOST=${ARCS_HOST:-arcs}
 PART=/dev/mmcblk1p1
-MNT=/tmp/boot
+MNT=${ARCS_BOOT_MNT:-/tmp/boot}
+SWAP=${ARCS_BOOT_SWAP:-/tmp/arcs-boot-swap.sh}
 
-# The build output is in the Docker volume: copy the two files out
-mkdir -p "$OUT"
-docker run --rm -v "$VOLUME":/work:ro -v "$PWD/$OUT":/out --user root "$IMAGE" \
-	sh -c "cp /work/output-arcs/images/Image /work/output-arcs/images/$DTB /out/ &&
-		chown $(id -u):$(id -g) /out/Image /out/$DTB"
-# What the device should have afterwards, by its own paths
-(cd "$OUT" && sha256sum Image && sha256sum "$DTB" | sed "s|  |  device_trees/|") > "$OUT/SHA256SUMS"
-cat "$OUT/SHA256SUMS"
-
-ssh arcs "set -e
-	mkdir -p $MNT
-	grep -q ' $MNT ' /proc/mounts || mount -t vfat $PART $MNT
-	mv $MNT/Image $MNT/Image.prev
-	mv $MNT/device_trees/$DTB $MNT/device_trees/$DTB.prev"
-
-restore() {
-	echo "the new files didn't arrive whole: putting the previous ones back" >&2
-	ssh arcs "mv $MNT/Image.prev $MNT/Image
-		mv $MNT/device_trees/$DTB.prev $MNT/device_trees/$DTB
-		sync; umount $MNT" || echo "restoring failed too: the device needs a look before it reboots" >&2
+die() {
+	echo "deploy-arcs-boot: $*" >&2
 	exit 1
 }
 
-scp -O -q "$OUT/Image" arcs:"$MNT/Image" || restore
-scp -O -q "$OUT/$DTB" arcs:"$MNT/device_trees/$DTB" || restore
-ssh arcs "cd $MNT && sha256sum -c" < "$OUT/SHA256SUMS" || restore
-ssh arcs "sync && umount $MNT"
+if [ -n "${ARCS_BOOT_OUT:-}" ]; then
+	OUT=$ARCS_BOOT_OUT
+else
+	# The build output is in the Docker volume: copy the two files out
+	OUT=out/arcs-boot
+	mkdir -p "$OUT"
+	rm -f "$OUT/Image" "$OUT/$DTB"
+	docker run --rm -v "$VOLUME":/work:ro -v "$PWD/$OUT":/out --user root "$IMAGE" \
+		sh -c "cp /work/output-arcs/images/Image /work/output-arcs/images/$DTB /out/ &&
+			chown $(id -u):$(id -g) /out/Image /out/$DTB"
+fi
+[ -s "$OUT/Image" ] || die "no $OUT/Image: build first (make arcs)"
+[ -s "$OUT/$DTB" ] || die "no $OUT/$DTB: build first (make arcs)"
+isum=$(sha256sum < "$OUT/Image" | cut -d' ' -f1)
+dsum=$(sha256sum < "$OUT/$DTB" | cut -d' ' -f1)
+need=$(( ($(wc -c < "$OUT/Image") + $(wc -c < "$OUT/$DTB")) / 1024 + 1024 ))
+echo "Image $isum"
+echo "$DTB $dsum"
 
-echo "Deployed. To boot it: ssh arcs reboot"
+ssh "$HOST" "cat > $SWAP" < scripts/arcs-boot-swap.sh || die "couldn't reach $HOST: nothing changed"
+ssh "$HOST" "sh $SWAP prepare $MNT $PART $DTB $need" || die "the device isn't ready: nothing changed"
+
+abort() {
+	ssh "$HOST" "sh $SWAP abort $MNT $DTB" ||
+		echo "deploy-arcs-boot: couldn't remove the .new files; the live ones are untouched" >&2
+	die "$1: nothing changed"
+}
+ssh "$HOST" "cat > $MNT/Image.new" < "$OUT/Image" || abort "Image didn't arrive"
+ssh "$HOST" "cat > $MNT/device_trees/$DTB.new" < "$OUT/$DTB" || abort "the DTB didn't arrive"
+if ! ssh "$HOST" "sh $SWAP commit $MNT $DTB $isum $dsum"; then
+	echo "deploy-arcs-boot: not deployed. If the connection dropped rather than the device saying" >&2
+	echo "why, look before rebooting: ssh $HOST sh $SWAP status $MNT $DTB" >&2
+	exit 1
+fi
+
+echo "Deployed. To boot it: ssh $HOST reboot"
