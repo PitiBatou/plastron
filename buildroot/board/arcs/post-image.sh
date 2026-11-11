@@ -1,8 +1,10 @@
 #!/bin/sh
 # Assemble out/sdcard.img from the kernel, device tree, extlinux.conf, root
-# filesystem and ROCKNIX's released RK3566 bootloader (bootloader/), then
-# check the bootloader landed on the card exactly as on ROCKNIX's: sectors
-# 64 to 32767 of the image against the same sectors of theirs.
+# filesystem and the bootloader built here (bootloader/: make
+# arcs-bootloader's idbloader.bin and uboot.itb, U-Boot and TF-A from source
+# with Rockchip's DDR and miniloader blobs), then check it landed on the
+# card exactly as built: sectors 64 to 32767 of the image against the
+# region make arcs-bootloader wrote (bootloader/region.sha256).
 set -eu
 BOARD_DIR=$(dirname "$0")
 

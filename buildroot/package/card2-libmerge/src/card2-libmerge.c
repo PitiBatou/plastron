@@ -27,7 +27,8 @@
  * Card 1's database is only read. Before writing, both are saved whole into
  * BACKUPS (VACUUM INTO: one file each, with no -wal to go astray), and
  * card 2's is checked before and after. Nothing may have card 2's database
- * open meanwhile: card2-migrate stops TortOS first.
+ * open meanwhile: card2-migrate refuses to write while TortOS, diatom or
+ * Muse runs, and asks for TortOS to be stopped first.
  */
 #include <stdbool.h>
 #include <stdio.h>
