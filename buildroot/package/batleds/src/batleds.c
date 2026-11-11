@@ -1,22 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/*
- * batleds: the RG ARC-S's three lights show the battery.
- *
- * They share one window, so one shows at a time:
- *
- *   - Charging: amber.
- *   - On the battery and low: red, flashing once every five seconds. Low is
- *     10% or under by the kernel's estimate or, in case the RK817's charge
- *     counter is off, under 3.35 V whatever the estimate says (the battery's
- *     empty is 3.4 V at rest, and it is read under load, lower: see
- *     FLOOR_UV).
- *   - Otherwise (on the battery, or plugged in and full): green.
- *
- * It looks every five seconds. Not the kernel's LED triggers: the RK817
- * driver tells them of plugging in before it has read the new status, and
- * of nothing it finds on its own 8-second poll, so the charging light
- * missed changes. Started by init, with respawn.
- */
+/* Own the ARC-S LED triggers and poll every five seconds: amber while
+ * charging, flashing red on battery at <=10% or below 3.35 V under load,
+ * otherwise green. Init respawns the service. */
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -26,12 +11,9 @@
 #define LEDS    "/sys/class/leds/"
 
 #define LOW_PERCENT 10
-/* The floor only catches a charge counter gone wrong, below where 10% falls:
- * logged 2026-10-31 over a 4.6 h discharge at about 590 mA, the RK817's
- * voltage_avg read 3.51 V at 22% already (it reads the battery under load),
- * and the device tree's table puts 10% at about 3.42 V under that load and
- * 5% at 3.38 V. 3.35 V is some 2-3% left. At 3.5 V the light came on at
- * about 20% */
+/* Use 3.35 V under load as a charge-counter fallback, below the normal 10%
+ * threshold. The former 3.5 V floor warned near 20%; preserve calibration
+ * evidence in hardware notes. */
 #define FLOOR_UV    3350000
 
 enum { GREEN, AMBER, RED, NLEDS };

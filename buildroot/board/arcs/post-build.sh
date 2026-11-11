@@ -1,8 +1,5 @@
 #!/bin/sh
-# Install the developer's SSH public key, if local/authorized_keys exists.
-# local/ is gitignored, so the key never lands in the repository. As on the
-# Pixel 2 (board/px2/post-build.sh), without the TortOS parts, which come in
-# phase 2.
+# Install local/authorized_keys when present; the developer key is gitignored.
 set -eu
 KEYS=$BR2_EXTERNAL_PX2_PATH/../local/authorized_keys
 
@@ -14,39 +11,28 @@ fi
 # Finder leaves .DS_Store files in the overlay folders on a Mac
 find "$TARGET_DIR" -name .DS_Store -delete
 
-# The data partition's mount point, made here as on the Pixel 2: nothing can
-# be made on the read-only root at boot, and datapart's mkdir would fail,
-# leaving the partition unmounted
+# Create the data mount point in the image; the read-only root cannot create
+# it at boot.
 mkdir -p "$TARGET_DIR/mnt/SDCARD"
 # And card 2's, and card 1's view under card 2's folders (datapart)
 mkdir -p "$TARGET_DIR/mnt/SDCARD2" "$TARGET_DIR/mnt/.card1"
 
-# Bluetooth's lasting state, on the plastron-state partition that
-# init.d/bluetooth mounts at /var/lib/state, as the root is read-only, as on
-# the Brick (board/brick/post-build.sh): the pairings and the headsets'
-# volumes. Everything else that changes at run time is in the RAM
-# filesystems (/var/run, /var/log, /var/lib/dbus)
+# Keep Bluetooth bonds and headset volumes on the persistent state partition;
+# other runtime state remains in RAM.
 mkdir -p "${TARGET_DIR:?}/var/lib/state"
-# The system logger, dbus and bluetoothd only while Bluetooth is on: started
-# and stopped by /etc/init.d/bluetooth, as on the Brick, not at every boot by
-# the start scripts Buildroot's packages install (the Brick runs none of the
-# S scripts; the ARC-S runs rcS for its own, so these would start a second
-# dbus and bluetoothd, with Bluetooth off)
+# Disable package auto-start scripts for logging, dbus and Bluetooth;
+# /etc/init.d/bluetooth owns their lifecycle.
 rm -f "${TARGET_DIR:?}/etc/init.d/S01syslogd" \
 	"${TARGET_DIR:?}/etc/init.d/S30dbus-daemon" "${TARGET_DIR:?}/etc/init.d/S40bluetoothd"
 rm -rf "${TARGET_DIR:?}/var/lib/bluetooth" "${TARGET_DIR:?}/var/lib/bluealsa"
 ln -s state/bluetooth "$TARGET_DIR/var/lib/bluetooth"
 ln -s state/bluealsa "$TARGET_DIR/var/lib/bluealsa"
-# And what they point at, empty, so a package rebuilt later installs through
-# the links: BlueZ's install makes /var/lib/bluetooth, and through a dangling
-# link it failed (2026-11-07, its HID plugin). Hidden on the device by the
-# state partition, mounted over /var/lib/state
+# Create symlink targets so later package installs can follow them; the
+# mounted state partition hides these placeholders at runtime.
 mkdir -p "$TARGET_DIR/var/lib/state/bluetooth" "$TARGET_DIR/var/lib/state/bluealsa"
 
-# TortOS's version, as a number, into its init script, as on the Pixel 2
-# (board/px2/post-build.sh): a boot compares the card's against it without
-# reading the image's VERSION file, worked out by the init script's own
-# version_of, so the two can't disagree.
+# Embed the TortOS version using the init script's version parser so build-
+# time and boot-time comparisons agree.
 INIT=$TARGET_DIR/etc/init.d/tortos
 SEED_VERSION=$TARGET_DIR/usr/share/tortos/card/TortOS/VERSION
 if [ -f "$INIT" ] && [ -f "$SEED_VERSION" ]; then
@@ -55,11 +41,8 @@ if [ -f "$INIT" ] && [ -f "$SEED_VERSION" ]; then
 	grep "^SEED_V=" "$INIT"
 fi
 
-# This build's TortOS, as a hash of the image's TortOS/ folder (every file,
-# by name and content), into TortOS/BUILD, which goes onto the card with it,
-# and into /etc/init.d/tortos-stamp with the version, which a boot compares
-# with the card's: a rebuild with the same version is copied over too
-# (tortos-overlay/etc/init.d/tortos-stamp)
+# Hash payload filenames/content into TortOS/BUILD and embed the hash/version
+# in tortos-stamp so same-version rebuilds reach the card.
 STAMP=$TARGET_DIR/etc/init.d/tortos-stamp
 SEED_TORTOS=$TARGET_DIR/usr/share/tortos/card/TortOS
 # The shipped Filters (Sharp, Scanlines, LCD Grid, Modern), which launch.sh puts where shaders live
@@ -100,12 +83,9 @@ if [ -d "$SEED_CARD" ]; then
 	ls "$L"
 fi
 
-# The ALSA config as alsa-lib will read it, parsed here by alsa-lib (the build
-# host's, docker/Dockerfile's libasound2-dev): a file it rejects makes it drop
-# the whole configuration on the device, and every program loses its sound,
-# speaker and headphones too (pcm.hdmi clashing with alsa.conf's own hdmi
-# alias did, 2026-11-01). The PCMs TortOS and Diatom name must be defined
-# here, not left to alsa-lib's aliases. A failure stops the build.
+# Validate ALSA configuration with host alsa-lib and require all named PCMs.
+# Fail the build on parse/alias conflicts, which would disable all device
+# audio.
 CHECK=$BUILD_DIR/alsa-conf-check
 cc -O2 -Wall -o "$CHECK" "$BR2_EXTERNAL_PX2_PATH/../scripts/alsa-conf-check.c" -lasound
 "$CHECK" "$TARGET_DIR/usr/share/alsa/alsa.conf" \

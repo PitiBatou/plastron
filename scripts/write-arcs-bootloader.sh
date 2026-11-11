@@ -1,20 +1,9 @@
 #!/bin/sh
-# Writes only the bootloader area of an RG ARC-S card, on the PC, with the card
-# in a reader: sectors 64-32767, between the GPT and the first partition. The
-# partition table and the partitions aren't touched. What was there is saved
-# first, so it can be put back with this same script:
-#
-#   sh scripts/write-arcs-bootloader.sh /dev/sdX [FILE]
-#
-# FILE is out/arcs-bootloader.bin (make arcs-bootloader) unless named: a
-# backup from out/arcs-bootloader-backups, or
-# ~/Developer/rocknix-img/arcs-bootloader-20260901.bin for ROCKNIX's. It must be
-# the area's exact size. As in update-arcs-card.sh, it checks the card is one of
-# ours by the partition UUIDs and the boot partition's label, and refuses
-# otherwise, or if anything on it is mounted. But every ARC-S card has those
-# UUIDs, so it can't tell a spare from the main card, and the serial lsblk gives
-# is the USB reader's, the same for every card: go by the size it shows. The
-# writing needs root: it asks for it with sudo.
+# Write only ARC-S bootloader sectors 64-32767 after validating card layout,
+# exact input size and unmounted state. Back up the existing region, confirm
+# explicitly and read-verify the write. Shared partition UUIDs identify the
+# layout, not an individual card. Usage: sh scripts/write-arcs-bootloader.sh
+# /dev/sdX [FILE].
 set -eu
 cd "$(dirname "$0")/.."
 

@@ -68,9 +68,8 @@ if [ -n "$copy" ] && [ -n "$lib" ] && pidof tortos.elf diatom muse > /dev/null; 
 	die "TortOS has card 2's library.db open. Stop it first (/etc/init.d/tortos stop), and reboot afterwards"
 fi
 
-# $1 copied to $2 under a temporary name, renamed once it compares equal, so
-# a copy cut short never looks like a finished one. With $3, what $2 was is
-# moved there first, only once the copy is good
+# Copy $1 to a temporary destination, verify it, then rename to $2. If $3 is
+# set, move the old destination there first. Rename failures are reported.
 put() {
 	mkdir -p "${2%/*}" &&
 		cp -p "$1" "$2.card2-migrate" &&

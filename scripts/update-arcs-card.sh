@@ -1,8 +1,10 @@
 #!/bin/sh
-# Updates an RG ARC-S card in place from the last make arcs, on the PC, with
-# the card in a reader: the root filesystem (squashfs, only its own length, as
-# what's after it in the partition is never read) to partition 2, and on the boot
-# partition (1) only the kernel, the device tree and extlinux.conf. Nothing
+# Update a recognized, unmounted ARC-S card from make arcs: write/read-verify
+# rootfs partition 2 and replace only kernel, DTB and extlinux.conf on
+# partition 1. Preserve partition layout, bootloader and data. Validate
+# UUIDs/label and confirm before sudo writes. Usage: sh scripts/update-arcs-
+# card.sh /dev/sdX. Whole-image writes are for fresh cards; they can discard
+# the existing data-partition layout.
 # else on the card changes: not the partition table, not the bootloader, not
 # the other files on the boot partition (the battery log), not the data
 # partition after them. Writing the whole out/arcs-sdcard.img instead would
@@ -56,9 +58,8 @@ printf 'Type yes to go on: '
 read -r answer
 [ "$answer" = yes ] || die "nothing written"
 
-# The root, then read back to check it: both past the page cache (oflag and
-# iflag=direct), or the check can pass on what was never written (CLAUDE.md,
-# Cards: a plain dd and cmp once passed with nothing on the card)
+# Use direct I/O for writing and readback verification so a page-cache hit
+# cannot masquerade as a completed card write.
 sudo dd if="$OUT/rootfs.squashfs" of="$P2" bs=4M oflag=direct conv=fsync status=progress
 want=$(sha256sum < "$OUT/rootfs.squashfs" | cut -d' ' -f1)
 got=$(sudo dd if="$P2" bs=4M count=$(( (root_size + 4194303) / 4194304 )) iflag=direct status=none |

@@ -1,25 +1,9 @@
 #!/bin/sh
-# The RG ARC-S's version of the Pixel 2's datapart (board/px2/rootfs-overlay/
-# etc/init.d/datapart): the card is mmcblk1 here, and its partition table GPT
-# rather than MBR, which changes how the partition is added (create, below),
-# and, as on the TrimUI Brick (board/brick/rootfs-overlay/etc/init.d/
-# datapart), the games partition is found by its GPT name, tortos, and comes
-# after the image's state partition. The rest is the Pixel 2's.
-#
-# The card's games partition, for games, saves and music: exFAT, so a Mac or
-# PC can read and write it. The card image has boot, root and state, so on the
-# first boot this adds the partition over the rest of the card, whatever its
-# size, and formats it. Every boot after that just mounts it.
-#
-# Run by init straight after the basic mounts (see /etc/inittab), not by rcS
-# with the other startup scripts: TortOS needs this and nothing else from
-# them, and starts the moment it is done. `stop` unmounts it at shutdown.
-#
-# The label comes from /etc/default/datapart (DATA_LABEL=...), if there is one.
-#
-# A second card, in slot 2, is optional (card2, below): when one is in at
-# boot, its folders for games and saves are used in place of card 1's, folder
-# by folder, so a system card that fails loses none of the game side.
+# Manage the ARC-S data partition on mmcblk1/GPT. On first boot, create exFAT
+# partition tortos after boot/root/state; later boots mount it. Init runs this
+# before TortOS and unmounts at shutdown. Read DATA_LABEL from
+# /etc/default/datapart. Optional card 2 supplies selected game/save folders
+# through bind mounts.
 
 CARD=/dev/mmcblk1
 CARD2=/dev/mmcblk2
@@ -32,11 +16,8 @@ CARD2_STAMP=$MOUNT/.plastron/card2-seen
 DATA_LABEL=TORTOS
 [ -r /etc/default/datapart ] && . /etc/default/datapart
 
-# Runs a command with what it prints going to the kernel's log, one line per
-# message, rather than to the console. sfdisk and partx warn of things a new
-# card always has (the image's GPT ending where the image did, the mounted
-# card that can't be re-read), and on the console those looked like errors
-# on every first boot. Their exit status still decides
+# Send command output to the kernel log to keep expected partition warnings
+# off the console. Preserve the command's exit status.
 to_log() {
 	out=$("$@" 2>&1)
 	status=$?
@@ -61,18 +42,12 @@ create() {
 		return 1
 	}
 	last=/sys/class/block/${last##*/}
-	# The card's GPT is the image's, which ends where the image did: its
-	# backup header sits there rather than at the card's end (the kernel
-	# says so at every boot), and the primary header lists nothing past it
-	# as usable. Moved to the card's end first, which makes the rest of the
-	# card usable
+	# Relocate the image's backup GPT header to the physical card end
+	# before allocating the remaining space.
 	to_log sfdisk --quiet --relocate gpt-bak-std --no-reread $CARD || return 1
-	# Right after the state partition, the image's last, on a 4 MiB boundary
-	# (the card's erase blocks), and numbered after it. The start has to be
-	# given: left to itself, sfdisk takes the first free gap, which is the
-	# bootloader's, between the GPT and boot at 16 MiB. The type is Microsoft
-	# basic data, as for the boot partition, which is what exFAT takes in a
-	# GPT; the name tortos, as the Brick's; the size is the rest of the card.
+	# Explicitly start after the state partition, aligned to 4 MiB;
+	# automatic placement could overwrite bootloader space. Use Microsoft
+	# basic-data type, name tortos and the remaining capacity.
 	start=$(( $(cat $last/start) + $(cat $last/size) ))
 	start=$(( (start + 8191) / 8192 * 8192 ))
 	nr=$(( $(cat $last/partition) + 1 ))
@@ -82,9 +57,8 @@ create() {
 	# Root is mounted, so the kernel won't re-read the whole table; add the
 	# one partition instead
 	to_log partx --add --nr $nr $CARD || return 1
-	# 32 KB clusters, as on the Brick: Linux reads a folder a whole cluster at
-	# a time, and mkfs.exfat's own choice, 128 KB on a card this size, made
-	# every folder TortOS reads at boot cost 128 KB of card
+	# Use 32 KiB exFAT clusters to reduce directory-read amplification
+	# during library startup.
 	mkfs.exfat -c 32K -L "$DATA_LABEL" $DATA > /dev/null || return 1
 	echo "datapart: $DATA formatted as exFAT, label $DATA_LABEL" > /dev/kmsg
 }
@@ -129,13 +103,9 @@ repair_fat() {
 	return $rc
 }
 
-# A card in slot 2, by its card-detect line (GPIO2_B2, active low), read
-# through debugfs: a card has to be waited for, as it appears a second or so
-# after the boot card (the slot's 800 ms card-detect delay, then the card's
-# start), and an empty slot must cost nothing. The MMC core names the line
-# "<device> cd" (drivers/mmc/core/slot-gpio.c), and gpiolib shows its raw
-# level, hi or lo, and ACTIVE LOW when inverted. Taken as a card if the line
-# can't be read, so a card is never missed for it
+# Read active-low GPIO2_B2 card detect through debugfs. Wait for a present
+# card's delayed enumeration; skip waiting for an empty slot. If detect is
+# unreadable, assume present.
 card2_inserted() {
 	mounted=
 	grep -q " /sys/kernel/debug " /proc/mounts ||
@@ -160,15 +130,12 @@ card2_refuse() {
 	echo "$(date -u '+%Y-%m-%d %H:%M UTC'): card 2 $*; not used" >> $MOUNT/.userdata/arcs/logs/card2.log
 }
 
-# What a system card's boot partition holds (extlinux.conf's, U-Boot's,
-# ROCKNIX's KERNEL and SYSTEM, a kernel and its device trees): any of these
-# in card 2's partition 1 and it's refused. FAT and exFAT match them
-# whatever their case
+# Reject card 2 when its first partition contains known system-boot files;
+# FAT/exFAT checks are case-insensitive.
 CARD2_SYSTEM_FILES="extlinux boot.scr boot.ini KERNEL SYSTEM Image device_trees dtbs"
 
-# Whether card 2 has FOLDER (a path under MOUNT2) with exactly that name, a
-# part at a time: FAT and exFAT ignore case, so a ROCKNIX boot partition's
-# "overlays" (device-tree overlays) would otherwise be taken for Overlays
+# Require exact folder casing under MOUNT2 so boot-device overlays cannot be
+# mistaken for the game's Overlays folder.
 card2_has() {
 	d=$MOUNT2
 	rest=$1
@@ -181,11 +148,9 @@ card2_has() {
 	[ -d "$d" ]
 }
 
-# Card 2, if one is in at boot: never formatted, labelled or written by
-# this; exFAT or FAT only, one partition, not a system card (all checked
-# before any repair or read-write mount); repaired as card 1 is; mounted at
-# MOUNT2, and each of CARD2_FOLDERS it has bound over card 1's. Without it,
-# nothing changes.
+# Validate card 2 as a single-partition FAT/exFAT data card before repair or
+# read-write mounting. Never format or relabel it. Bind only permitted
+# folders; absence preserves card-1 paths.
 card2() {
 	card2_inserted || return 0
 	echo "datapart: card 2 seen" > /dev/kmsg
@@ -307,10 +272,8 @@ card2_bind() {
 	return 0
 }
 
-# Saves and states written to card 1 while card 2 was out, now hidden under
-# card 2's: those newer than the last boot that used card 2, or, on card 2's
-# first, all of them. To the kernel's log and to card 1's own logs, which a
-# PC can read; card2-migrate copies them across
+# Log card-1 saves/states hidden by card-2 binds: files newer than the last
+# card-2 boot, or all files on first use. card2-migrate can copy them.
 card2_warn() {
 	clog=$MOUNT/.userdata/arcs/logs/card2.log
 	for f in Saves .userdata/shared; do
@@ -336,9 +299,8 @@ card2_warn() {
 }
 
 start() {
-	# The card read ahead 2 MB at a time rather than 128 KB, before anything
-	# after this reads it, as on the Brick (its /etc/init.d/brick), where it
-	# took 40-90 ms off TortOS's start. A built-in, so no process for it
+	# Set 2 MiB read-ahead before library startup, matching the Brick's
+	# startup optimization.
 	echo 2048 > /sys/block/mmcblk1/queue/read_ahead_kb
 	new=
 	DATA=$(part tortos)
@@ -357,17 +319,9 @@ start() {
 	fi
 	mkdir -p $MOUNT
 	mount -t exfat -o noatime $DATA $MOUNT || return 1
-	# The kernel's random numbers ready at once: last boot's seed from the
-	# card, and a fresh one written for the next. The read-only root can't
-	# keep it where Linux usually does, so it lives on the writable partition,
-	# as ROCKNIX keeps its own. Here, before TortOS starts: Mesa asks for
-	# random numbers as TortOS sets up its video, and with no seed that
-	# waited until the kernel had gathered its own, 4.0 s into the boot
-	# (2026-10-23). The seed the kernel counts is the one stop saves at
-	# shutdown; a new card's first boot, or one after a power loss, waits once.
-	# In the background: seedrng credits the seed at once, then writes the
-	# next and forces it onto the card, which on an SD card can take a few
-	# hundred milliseconds, and TortOS needn't wait for that
+	# Credit the saved random seed before Mesa starts; generate and sync
+	# the replacement in the background. First boot or an uncredited seed
+	# may still wait for entropy.
 	mkdir -p $MOUNT/.plastron/seedrng
 	seedrng -d $MOUNT/.plastron/seedrng > /dev/null 2>&1 &
 	# Keeps a Mac from building a Spotlight index of the whole card
@@ -391,13 +345,8 @@ umount_wait() {
 	done
 }
 
-# At shutdown, after init's SIGTERM, as soon as nothing is using it. The
-# programs that run from the card take a moment to go: Diatom took 280 ms,
-# measured 2026-10-02, and the 200 ms init waited before its umount -a was
-# too short every time - the umount failed, the read-only remount it falls
-# back to leaves an exFAT volume dirty, and the next boot had to repair it.
-# Tried every 50 ms, so it waits only as long as they need, up to 3 s; past
-# that it is left to the repair at the next boot.
+# After SIGTERM, retry unmount every 50 ms for up to three seconds while card-
+# resident processes exit. If still busy, leave repair to the next boot.
 stop() {
 	grep -q " $MOUNT " /proc/mounts || return 0
 	# Card 2 first: its folders' binds, last bound first, then card 1's view
@@ -409,10 +358,8 @@ stop() {
 		grep -q " $CARD1_VIEW " /proc/mounts && umount_wait $CARD1_VIEW
 		umount_wait $MOUNT2
 	fi
-	# A fresh seed for the next boot, now that the kernel's random numbers are
-	# long ready: only a seed made then is one the kernel can count on. The
-	# one written at boot counts only if the seed it found did, so without
-	# this a new card, or a boot after a power loss, would never recover
+	# Save a fresh seed after entropy initialization so the next boot can
+	# credit it, including after first boot or power loss.
 	seedrng -d $MOUNT/.plastron/seedrng > /dev/null 2>&1
 	n=0
 	until umount $MOUNT 2>/dev/null; do

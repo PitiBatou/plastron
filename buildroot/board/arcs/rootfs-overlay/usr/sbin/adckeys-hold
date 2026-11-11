@@ -1,12 +1,6 @@
 #!/bin/sh
-# Holds adc-keys' input device open, so the RG ARC-S's MODE key works.
-# Started by init (/etc/inittab, respawn).
-#
-# MODE is on SARADC channel 0, read by adc-keys, which the kernel polls only
-# while something has its device open. Mainline patch 0004 forwards each
-# BTN_MODE it reads to the joypad's device (rg_arc_joypad), so whatever reads
-# the joypad gets MODE only while this device is held open as well. Nothing
-# here reads it: cat into /dev/null keeps it open and adc-keys polling.
+# Keep adc-keys open so the kernel polls SARADC MODE input and forwards
+# BTN_MODE to rg_arc_joypad. Init respawns this reader.
 for dev in /sys/class/input/event*; do
 	if [ "$(cat "$dev/device/name" 2>/dev/null)" = adc-keys ]; then
 		exec cat "/dev/input/${dev##*/}" > /dev/null

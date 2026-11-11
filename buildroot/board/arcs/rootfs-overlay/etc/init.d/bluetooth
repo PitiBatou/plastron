@@ -1,32 +1,16 @@
 #!/bin/sh
-# Bluetooth on and off, for TortOS's Bluetooth menu and headsets: the
-# Brick's (board/brick/rootfs-overlay/etc/init.d/bluetooth) for the RG
-# ARC-S. On: the system log, dbus, hci0 up, bluetoothd and bluealsa. Off:
-# those stopped and the radio blocked: a radio left on is battery spent.
-# Each daemon is found by its PID file, never by name, as in
-# /etc/init.d/wpa_supplicant.
-#
-# Simpler than the Brick's: the RTL8821CS's Bluetooth is the kernel's (its
-# H5 driver attaches it from the device tree, powers it and loads its
-# firmware), so there are no modules to load and no hciattach. But as on the
-# Brick, hci0 is there only while Bluetooth is on: stop unbinds the chip from
-# the driver (which powers it down) and start binds it back. TortOS reads a
-# missing hci0 as Bluetooth off at once (bt.c's bt_status); with hci0 left
-# behind it asked bluetoothctl instead, which waits for a bluetoothd that
-# isn't coming, and its menu stalled 6 s a refresh (2026-11-01). launch.sh
-# runs stop at boot when Bluetooth was left off. And the radio is switched by
-# the rfkill whose type is bluetooth, not by number: rfkill0 may be the
-# Wi-Fi's here, the same chip's other half.
+# Control ARC-S Bluetooth through kernel H5 bind/unbind and the Bluetooth-type
+# rfkill. Start logging, D-Bus, bluetoothd, bluealsa and btplayer as needed;
+# stop audio services and detach the radio. Daemons are tracked by PID files;
+# hci0 absence represents the off state to TortOS.
 RUN=/var/run
 STATE=/var/lib/state
 H5=/sys/bus/serial/drivers/hci_uart_h5
 BTPLAYER=/mnt/SDCARD/TortOS/btplayer
 
-# What Bluetooth keeps, on the card's plastron-state partition (ext4), as the
-# root is read-only: the pairings (/var/lib/bluetooth) and the headsets'
-# volumes (/var/lib/bluealsa), links into it in the image. Mounted here and
-# not at boot, as only Bluetooth uses it. Without it Bluetooth still works,
-# keeping nothing
+# Mount plastron-state on demand for Bluetooth bonds and headset volumes.
+# Runtime symlinks point into it; without persistence, Bluetooth keeps no
+# lasting state.
 state() {
 	grep -q " $STATE " /proc/mounts && return 0
 	for p in /sys/class/block/mmcblk1p*; do
@@ -141,19 +125,16 @@ stopd() {
 }
 
 start() {
-	# The system log, first, so it hears everything below: bluetoothd and
-	# bluealsa (-S) log only to it. A ring in memory (logread prints it),
-	# lost at power-off; Muse's stall report saves a copy to the card
+	# Start the RAM syslog ring before Bluetooth services so their logs
+	# are available through logread.
 	daemon syslogd syslogd -n -C64
 	state
 	if ! running dbus; then
 		mkdir -p /run/dbus
 		daemon dbus dbus-daemon --system --nofork --nopidfile
 	fi
-	# bluetoothd gives up at once if the bus isn't listening yet ("Unable
-	# to get on D-Bus", seen at boot 2026-11-02, hci0 already attached so
-	# nothing waited), and TortOS's Bluetooth row then waits on bluetoothctl
-	# every refresh. Up to 3 s for dbus's socket
+	# Wait up to three seconds for the D-Bus socket before starting
+	# bluetoothd; it exits if the bus is not ready.
 	for i in $(seq 1 60); do
 		[ -S $RUN/dbus/system_bus_socket ] && break
 		usleep 50000
@@ -163,10 +144,8 @@ start() {
 	hciconfig hci0 up || return 1
 	daemon bluetoothd /usr/libexec/bluetooth/bluetoothd
 	daemon bluealsa bluealsa -S -p a2dp-source -p hfp-ag --a2dp-volume
-	# TortOS's btplayer, from the card when it is there: a headset's play,
-	# pause, next and previous for Muse (they arrive as keys on its AVRCP
-	# keyboard, which nothing else reads), and its own volume. After
-	# bluetoothd, whose restart forgets the player it registers
+	# Start btplayer after bluetoothd to register Muse playback/volume
+	# control from headset AVRCP input.
 	[ -x $BTPLAYER ] && daemon btplayer $BTPLAYER
 }
 

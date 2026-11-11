@@ -1,15 +1,8 @@
 #!/bin/sh
-# Builds the RG ARC-S's bootloader the way ROCKNIX 20260901 does for the RK3566
-# (projects/ROCKNIX/devices/RK3566/packages/u-boot-Generic and
-# bootloader/rkhelper): U-Boot v2026.01, its defconfig and patches, plus
-# board/arcs/u-boot/arcs.config, Rockchip's prebuilt BL31 and DDR init from the
-# rkbin commit it pins. Compiled with Buildroot's toolchain from the last
-# make arcs, as the build container's own gcc is x86-64.
-#
-# Output in /work/arcs-bootloader: idbloader.img, u-boot.itb, region.bin (the
-# card's sectors 64-32767 as they should be, for scripts/write-arcs-bootloader.sh)
-# and arcs-boottime. With DIAG=1, the same with board/arcs/u-boot/diag's extra
-# bootstage marks, in /work/arcs-bootloader-diag: for measuring, never shipped.
+# Build pinned U-Boot plus ARC-S/ROCKNIX patches and pinned BL31/DDR blobs
+# using plastron's ARC-S cross toolchain. Emit idbloader.img, u-boot.itb,
+# region.bin and arcs-boottime. A nonempty DIAG selects separate instrumented
+# output.
 set -eu
 
 UBOOT_VERSION=v2026.01
@@ -55,9 +48,8 @@ scripts/kconfig/merge_config.sh -m .config "$BOARD/arcs.config" >/dev/null
 make -s olddefconfig
 make -s -j"$(nproc)" BL31="/work/dl/$BL31" ROCKCHIP_TPL="/work/dl/$DDR"
 
-# The first stage and the rest as ROCKNIX's rkhelper makes and places them:
-# DDR init and SPL at sector 64, U-Boot and BL31 at 8 MiB, zeros between and
-# after, so nothing of what was on a card before stays behind
+# Place DDR/SPL at sector 64 and U-Boot/BL31 at 8 MiB; zero-fill the rest of
+# the bootloader region.
 ./tools/mkimage -n rk3568 -T rksd -d "/work/dl/$DDR:spl/u-boot-spl.bin" -C bzip2 "$WORK/idbloader.img" >/dev/null
 cp u-boot.itb "$WORK/u-boot.itb"
 dd if=/dev/zero of="$WORK/region.bin" bs=512 count=32704 status=none
