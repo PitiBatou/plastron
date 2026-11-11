@@ -24,11 +24,40 @@ esac
 # A release builds in an empty output folder of its own (scripts/release.sh)
 OUTPUT=${PLASTRON_OUTPUT:-$OUTPUT}
 
+# Buildroot's tarball, checked against the SHA-256 in its release's signed
+# hash list (buildroot.org/downloads/buildroot-$BUILDROOT_VERSION.tar.xz.sign),
+# fetched to a .part name and kept only when it matches. Extracted into a
+# .part folder and renamed into place once whole, with a mark inside: a
+# download or extraction cut short is redone next time, never built from.
+BUILDROOT_SHA256=5a59e7501b0b4ec52c41f4bfa79412320e0b37eae5f719605a258e8d0c6fc7fb
 mkdir -p /work/dl
-if [ ! -d "$BUILDROOT" ]; then
+if [ ! -f "$BUILDROOT/.plastron-extracted" ]; then
 	tarball=/work/dl/buildroot-$BUILDROOT_VERSION.tar.xz
-	[ -f "$tarball" ] || wget -q -O "$tarball" "https://buildroot.org/downloads/buildroot-$BUILDROOT_VERSION.tar.xz"
-	tar -C /work -xf "$tarball"
+	ok() { echo "$BUILDROOT_SHA256  $1" | sha256sum -c - > /dev/null 2>&1; }
+	if ! ok "$tarball"; then
+		rm -f "$tarball" "$tarball.part"
+		wget -q -O "$tarball.part" "https://buildroot.org/downloads/buildroot-$BUILDROOT_VERSION.tar.xz"
+		ok "$tarball.part" || { echo "buildroot-$BUILDROOT_VERSION.tar.xz: wrong SHA-256" >&2; rm -f "$tarball.part"; exit 1; }
+		mv "$tarball.part" "$tarball"
+	fi
+	# A tree from before the mark is kept if every file's contents, size and
+	# time match the tarball (owner and mode are the extracting user's; extra
+	# files, such as an old dl/, don't count); else set aside as .bad
+	if [ -d "$BUILDROOT" ] && ! tar -C /work -df "$tarball" 2>&1 |
+		grep -vqE ': (Mode|Uid|Gid) differs$'; then
+		touch "$BUILDROOT/.plastron-extracted"
+	else
+		if [ -d "$BUILDROOT" ]; then
+			echo "$BUILDROOT doesn't match its tarball: moved to $BUILDROOT.bad" >&2
+			rm -rf "$BUILDROOT.bad"
+			mv "$BUILDROOT" "$BUILDROOT.bad"
+		fi
+		rm -rf "$BUILDROOT.part"
+		mkdir "$BUILDROOT.part"
+		tar -C "$BUILDROOT.part" --strip-components=1 -xf "$tarball"
+		touch "$BUILDROOT.part/.plastron-extracted"
+		mv "$BUILDROOT.part" "$BUILDROOT"
+	fi
 fi
 
 make -C "$BUILDROOT" O="$OUTPUT" BR2_EXTERNAL=/src/buildroot BR2_DL_DIR=/work/dl $DEFCONFIG
