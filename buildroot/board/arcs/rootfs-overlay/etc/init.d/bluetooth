@@ -39,7 +39,7 @@ chip() {
 
 # The chip bound to the H5 driver, so hci0 comes up: binding powers it and
 # loads its firmware, a second or two. A bind the chip doesn't answer (seen
-# 2026-11-11 after off and on: bound, no hci0, no firmware loaded) is undone
+# after off and on: bound, no hci0, no firmware loaded) is undone
 # and tried again, up to three times; a chip found bound with no hci0 (such a
 # bind, left by an earlier start) is unbound first, which once left Bluetooth
 # off until a second off and on

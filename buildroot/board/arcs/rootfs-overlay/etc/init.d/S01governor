@@ -6,7 +6,7 @@
 #
 # On the ARC-S, Dragon Ball: Advanced Adventure on battery at full brightness drew
 # 668 mA at 60 C, against performance's 879 mA at 71 C, at the same speed, and SNES,
-# Sega CD, 32X, PlayStation and arcade held full speed on it (2026-11-05 and 06).
+# Sega CD, 32X, PlayStation and arcade held full speed on it.
 case "$1" in
 start)
 	(

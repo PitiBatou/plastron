@@ -14,7 +14,7 @@ DDR=rk3568_ddr_1056MHz_v1.23.bin
 DDR_SHA256=20e4bb076847bd019fcdeb7bdc15bd249890f07ecc76e9937101f22e50950982
 
 # What it says about itself, fixed, so the same sources always build the same
-# bytes (2026-11-02)
+# bytes; 1793577600 is 2026-11-02 00:00 UTC
 UBOOT_EPOCH=1793577600
 BOARD=/src/buildroot/board/arcs/u-boot
 CROSS=/work/output-arcs/host/bin/aarch64-linux-

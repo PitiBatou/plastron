@@ -4,7 +4,7 @@
  * alsa.conf's load hook merges /etc/asound.conf. A file that does not parse,
  * or clashes with what alsa.conf defines, fails here; on the device it makes
  * alsa-lib drop the whole configuration, and every program loses its sound
- * (the RG ARC-S's pcm.hdmi, 2026-11-01, clashing with alsa.conf's own hdmi
+ * (the RG ARC-S's pcm.hdmi, clashing with alsa.conf's own hdmi
  * alias). Then each PCM named with -p must be defined as a compound with a
  * type, so a name that only resolves to alsa-lib's own alias is caught too.
  *

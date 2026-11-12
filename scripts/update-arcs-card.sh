@@ -1,23 +1,17 @@
 #!/bin/sh
-# Update a recognized, unmounted ARC-S card from make arcs: write/read-verify
-# rootfs partition 2 and replace only kernel, DTB and extlinux.conf on
-# partition 1. Preserve partition layout, bootloader and data. Validate
-# UUIDs/label and confirm before sudo writes. Usage: sh scripts/update-arcs-
-# card.sh /dev/sdX. Whole-image writes are for fresh cards; they can discard
-# the existing data-partition layout.
-# else on the card changes: not the partition table, not the bootloader, not
-# the other files on the boot partition (the battery log), not the data
-# partition after them. Writing the whole out/arcs-sdcard.img instead would
-# put the image's partition table back, without the data partition, and the
-# next boot would make and format it afresh: whole-image writes are for new
-# cards only.
+# Update a recognized, unmounted ARC-S card from make arcs: write the root
+# filesystem to partition 2 and read it back, and replace only the kernel,
+# DTB and extlinux.conf on partition 1. The partition table, bootloader,
+# other boot files (the battery log) and the data partition stay as they are.
+# A whole out/arcs-sdcard.img would restore the image's table without the data
+# partition, which the next boot then makes and formats afresh: whole images
+# are for new cards only.
 #
 #   sh scripts/update-arcs-card.sh /dev/sdX
 #
-# It checks the card is one of ours first, by the partition UUIDs fixed in
-# board/arcs/genimage.cfg and the boot partition's label, and refuses
-# otherwise, or if anything on it is mounted. It shows what it found and asks
-# before writing. The writing needs root: it asks for it with sudo.
+# Refuses a card whose partition UUIDs (board/arcs/genimage.cfg) or boot label
+# don't match, or with anything mounted; shows what it found and asks before
+# writing with sudo.
 set -eu
 cd "$(dirname "$0")/.."
 

@@ -163,7 +163,7 @@ card2() {
 		fi
 	done
 	# One partition, as a games card has: a second means a system card
-	# (a ROCKNIX card in slot 2 was taken for one, 2026-11-02)
+	# (a ROCKNIX card in slot 2 was taken for one)
 	if [ -e /sys/class/block/mmcblk2p2 ]; then
 		card2_refuse "looks like a system card (more than one partition)"
 		return 0
@@ -222,8 +222,8 @@ card2() {
 	}
 	card2_bind || return 0
 	echo "datapart: card 2 ($type${label:+, $label}) mounted at $MOUNT2; used for:${used:- nothing (none of its folders)}" > /dev/kmsg
-	# The warning off the boot's path (0.16-0.18 s with cold caches,
-	# 2026-11-02): card 1 stays readable at CARD1_VIEW, and the stamp is
+	# The warning off the boot's path (0.16-0.18 s with cold caches):
+	# card 1 stays readable at CARD1_VIEW, and the stamp is
 	# moved on only once the scan has read it
 	{
 		card2_warn

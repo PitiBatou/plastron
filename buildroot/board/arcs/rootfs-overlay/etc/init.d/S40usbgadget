@@ -5,7 +5,7 @@
 # device and the ARC-S's IPv6 link-local address never changes:
 # fe80::61:72ff:fe63:1
 #
-# NCM, not ECM, since 2026-10-06: macOS and Linux have drivers for both, but
+# NCM, not ECM: macOS and Linux have drivers for both, but
 # Windows only for NCM, so with ECM Down To The Wire never worked there. And
 # Microsoft's OS descriptors below, naming Windows' own NCM driver (WINNCM),
 # so Windows loads it when the cable goes in rather than showing an unknown
@@ -40,7 +40,7 @@ computer() {
 # as always present), as on the Brick (its /etc/init.d/usbgadget). And here the
 # PHY powers itself off a few seconds after a boot with no cable: a computer
 # plugged in later saw a device that didn't answer ("device descriptor read/64,
-# error -110"; 2026-11-02). So this follows the cable's power: with none the
+# error -110"). So this follows the cable's power: with none the
 # controller lets go of the bus, and when a computer comes it takes the bus
 # again, once the PHY is back. A boot with a cable in stays as it was. Once a
 # second, with the shell's own read

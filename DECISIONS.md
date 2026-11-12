@@ -9,6 +9,10 @@ each choice. RIKUGAME.md maps where we differ from upstream; RECORDS.md
 - **A dirty exFAT volume is repaired before mounting.** Linux keeps the flag
   as persistent: one bad power-off had every later boot warn that the card
   needed fsck, after shutdowns that unmounted fine (2026-10-02).
+- **Card 2 must have one partition:** a ROCKNIX card in slot 2 was taken
+  for a games card (2026-11-02).
+- **Card 2's warning runs off the boot's path:** 0.16-0.18 s with cold
+  caches (2026-11-02).
 - **Card 2 is looked for after the boot card**, allowing for the slot's
   800 ms card-detect delay.
 - **The card reads ahead 2 MB at a time, not 128 KB:** 40-90 ms off TortOS's
@@ -41,6 +45,29 @@ each choice. RIKUGAME.md maps where we differ from upstream; RECORDS.md
   catches a charge counter gone wrong.
 
 ## Kernel
+
+- **External controllers (OTG host) built in** 2026-11-07: +610 KB, +640 KB
+  RAM, +54 ms boot.
+
+## Power
+
+- **ondemand after the splash:** Dragon Ball: Advanced Adventure drew 668 mA
+  at 60 C against performance's 879 mA at 71 C; SNES, Sega CD, 32X,
+  PlayStation and arcade held full speed (2026-11-05 and 06).
+
+## USB
+
+- **NCM, not ECM** (2026-10-06): Windows has a driver only for NCM.
+- **The gadget follows the cable's power:** the PHY powered off a few seconds
+  after a boot with no cable, and a computer plugged in later got "device
+  descriptor read/64, error -110" (2026-11-02).
+
+## Sound
+
+- **asound.conf is checked at build** (scripts/alsa-conf-check.c): pcm.hdmi
+  clashed with alsa.conf's own hdmi alias and alsa-lib dropped the whole
+  configuration (2026-11-01).
+- **USB DAC as card 2** (2026-11-07), as on the Pixel 2.
 
 - **USB storage stays off:** the ARC-S has two SD slots, and USB storage is
   for the Brick.
