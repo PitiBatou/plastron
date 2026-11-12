@@ -1,9 +1,9 @@
 #!/bin/sh
-# Before the shared TortOS updater, compare the card's version and BUILD hash.
-# For matching versions with different payloads, remove launch.sh to trigger
-# reinstall of packaged files. Preserve user data/runtime state and leave
-# other versions to the existing updater. post-build.sh embeds the expected
-# version/hash; use built-ins on this boot path.
+# Runs before the shared TortOS updater and compares the card's version and
+# BUILD hash. A matching version with a different payload loses launch.sh, so
+# the packaged files are reinstalled; user data and runtime state stay, and
+# other versions are the updater's. post-build.sh embeds the expected
+# version/hash; only built-ins run on this boot path.
 CARD=/mnt/SDCARD/TortOS
 BUILD=
 VERSION=

@@ -3,8 +3,8 @@
 # the host, with folders for the two cards and stand-ins for card2-libmerge
 # and pidof: names kept whole (spaces at either end, a line break), an empty
 # folder, a folder that can't be read whole (nothing of it copied), a copy
-# that fails, and library.db merged, never copied. Run as an ordinary user:
-# root reads a folder without permissions. No card.
+# that fails, and library.db merged, never copied. For an ordinary user: root
+# reads a folder without permissions. No card.
 set -u
 M=$(cd "$(dirname "$0")/.." && pwd)/buildroot/board/arcs/rootfs-overlay/usr/sbin/card2-migrate
 T=$(mktemp -d)

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Build pinned U-Boot plus ARC-S/ROCKNIX patches and pinned BL31/DDR blobs
-# using plastron's ARC-S cross toolchain. Emit idbloader.img, u-boot.itb,
+# Builds pinned U-Boot plus ARC-S/ROCKNIX patches and pinned BL31/DDR blobs
+# with plastron's ARC-S cross toolchain, into idbloader.img, u-boot.itb,
 # region.bin and arcs-boottime. A nonempty DIAG selects separate instrumented
 # output.
 set -eu
@@ -48,8 +48,8 @@ scripts/kconfig/merge_config.sh -m .config "$BOARD/arcs.config" >/dev/null
 make -s olddefconfig
 make -s -j"$(nproc)" BL31="/work/dl/$BL31" ROCKCHIP_TPL="/work/dl/$DDR"
 
-# Place DDR/SPL at sector 64 and U-Boot/BL31 at 8 MiB; zero-fill the rest of
-# the bootloader region.
+# DDR/SPL at sector 64 and U-Boot/BL31 at 8 MiB; the rest of the bootloader
+# region zero-filled.
 ./tools/mkimage -n rk3568 -T rksd -d "/work/dl/$DDR:spl/u-boot-spl.bin" -C bzip2 "$WORK/idbloader.img" >/dev/null
 cp u-boot.itb "$WORK/u-boot.itb"
 dd if=/dev/zero of="$WORK/region.bin" bs=512 count=32704 status=none

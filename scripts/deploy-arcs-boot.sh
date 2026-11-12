@@ -1,5 +1,5 @@
 #!/bin/sh
-# Deploy the latest ARC-S kernel and DTB over ssh arcs without writing a
+# Deploys the latest ARC-S kernel and DTB over ssh arcs, without writing a
 # card.
 #
 #   sh scripts/deploy-arcs-boot.sh
@@ -9,7 +9,7 @@
 # SHA-256, then renames them in, undoing any failed rename; the replaced
 # files stay as .prev. The partition holds two kernels, so older .prev files
 # go first when space is short. Files are sent with cat: the device has no
-# scp server. Print the reboot command; do not reboot automatically. Root
+# scp server. It prints the reboot command and never reboots by itself. Root
 # filesystem changes need a card update. ARCS_HOST, ARCS_BOOT_MNT,
 # ARCS_BOOT_SWAP and ARCS_BOOT_OUT are for deploy-arcs-boot-check.sh.
 set -eu

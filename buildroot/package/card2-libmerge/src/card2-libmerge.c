@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Merge card-1 library rows into card 2, with a dry run by default and
+/* Merges card-1 library rows into card 2, with a dry run by default and
  * --write BACKUPS for changes.
  *
  *   card2-libmerge CARD1_DB CARD2_DB                  what would change
  *   card2-libmerge --write BACKUPS CARD1_DB CARD2_DB  merge it
  *
- * Union favorites, achievements and play sessions; prefer sent achievements
- * and longer matching sessions; otherwise keep destination values. Snapshot
- * both existing databases before writing; never copy WAL files between cards.
+ * Favorites, achievements and play sessions are united; sent achievements and
+ * longer matching sessions win; otherwise the destination's values stay. Both
+ * databases are snapshotted before writing; WAL files never cross cards.
  * The operator must stop TortOS first; card2-migrate checks for it but does
  * not stop it. Key formats are in plastron's DECISIONS.md. */
 #include <stdbool.h>

@@ -1,7 +1,7 @@
 #!/bin/sh
-# Manage the ARC-S data partition on mmcblk1/GPT. On first boot, create exFAT
+# The ARC-S data partition on mmcblk1/GPT. The first boot creates exFAT
 # partition tortos after boot/root/state; later boots mount it. Init runs this
-# before TortOS and unmounts at shutdown. Read DATA_LABEL from
+# before TortOS, and it unmounts at shutdown. DATA_LABEL comes from
 # /etc/default/datapart. Optional card 2 supplies selected game/save folders
 # through bind mounts.
 
@@ -16,8 +16,8 @@ CARD2_STAMP=$MOUNT/.plastron/card2-seen
 DATA_LABEL=TORTOS
 [ -r /etc/default/datapart ] && . /etc/default/datapart
 
-# Send command output to the kernel log to keep expected partition warnings
-# off the console. Preserve the command's exit status.
+# Command output goes to the kernel log, keeping expected partition warnings
+# off the console; the command's exit status is kept.
 to_log() {
 	out=$("$@" 2>&1)
 	status=$?
@@ -42,30 +42,30 @@ create() {
 		return 1
 	}
 	last=/sys/class/block/${last##*/}
-	# Relocate the image's backup GPT header to the physical card end
-	# before allocating the remaining space.
+	# The image's backup GPT header moves to the physical card end
+	# before the remaining space is allocated.
 	to_log sfdisk --quiet --relocate gpt-bak-std --no-reread $CARD || return 1
-	# Explicitly start after the state partition, aligned to 4 MiB;
-	# automatic placement could overwrite bootloader space. Use Microsoft
-	# basic-data type, name tortos and the remaining capacity.
+	# The partition starts after the state partition, aligned to 4 MiB:
+	# automatic placement could overwrite bootloader space. Microsoft
+	# basic-data type, name tortos, the remaining capacity.
 	start=$(( $(cat $last/start) + $(cat $last/size) ))
 	start=$(( (start + 8191) / 8192 * 8192 ))
 	nr=$(( $(cat $last/partition) + 1 ))
 	DATA=${CARD}p$nr
 	echo "start=$start, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=tortos" |
 		to_log sfdisk --quiet --append --no-reread $CARD || return 1
-	# Root is mounted, so the kernel won't re-read the whole table; add the
-	# one partition instead
+	# Root is mounted, so the kernel won't re-read the whole table; the one
+	# partition is added instead
 	to_log partx --add --nr $nr $CARD || return 1
-	# Use 32 KiB exFAT clusters to reduce directory-read amplification
-	# during library startup.
+	# 32 KiB exFAT clusters reduce directory-read amplification during
+	# library startup.
 	mkfs.exfat -c 32K -L "$DATA_LABEL" $DATA > /dev/null || return 1
 	echo "datapart: $DATA formatted as exFAT, label $DATA_LABEL" > /dev/kmsg
 }
 
-# Repair dirty exFAT before mounting; a clean unmount alone does not clear a
-# previously persistent dirty flag. Test VolumeFlags bit 1 at boot-sector
-# byte 106. Return fsck.exfat's status, 0 when clean: 0 and 1 are sound; 4
+# A dirty exFAT is repaired before mounting; a clean unmount alone does not
+# clear a persistent dirty flag. The flag is VolumeFlags bit 1 at boot-sector
+# byte 106. Returns fsck.exfat's status, 0 when clean: 0 and 1 are sound; 4
 # and up mean errors left or a failed check, which the caller must not take
 # as repaired.
 repair() {
@@ -79,8 +79,8 @@ repair() {
 	return $rc
 }
 
-# Check FAT dirty-state bit 0 at byte 65 for FAT32, or 37 for FAT12/16,
-# before repairing card 2. Return fsck.fat's status: 0 and 1 are sound; 2 and
+# FAT's dirty-state bit 0, at byte 65 for FAT32 or 37 for FAT12/16, decides
+# whether card 2 is repaired. Returns fsck.fat's status: 0 and 1 are sound; 2 and
 # up mean the card was not checked.
 repair_fat() {
 	off=37
@@ -94,9 +94,9 @@ repair_fat() {
 	return $rc
 }
 
-# Read active-low GPIO2_B2 card detect through debugfs. Wait for a present
-# card's delayed enumeration; skip waiting for an empty slot. If detect is
-# unreadable, assume present.
+# Active-low GPIO2_B2 card detect, read through debugfs. A present card's
+# delayed enumeration is waited for, an empty slot isn't; an unreadable detect
+# counts as present.
 card2_inserted() {
 	mounted=
 	grep -q " /sys/kernel/debug " /proc/mounts ||
@@ -121,12 +121,12 @@ card2_refuse() {
 	echo "$(date -u '+%Y-%m-%d %H:%M UTC'): card 2 $*; not used" >> $MOUNT/.userdata/arcs/logs/card2.log
 }
 
-# Reject card 2 when its first partition contains known system-boot files;
+# Card 2 is refused when its first partition holds known system-boot files;
 # FAT/exFAT checks are case-insensitive.
 CARD2_SYSTEM_FILES="extlinux boot.scr boot.ini KERNEL SYSTEM Image device_trees dtbs"
 
-# Require exact folder casing under MOUNT2 so boot-device overlays cannot be
-# mistaken for the game's Overlays folder.
+# Folder names under MOUNT2 must match exactly, so boot-device overlays cannot
+# be mistaken for the game's Overlays folder.
 card2_has() {
 	d=$MOUNT2
 	rest=$1
@@ -139,9 +139,9 @@ card2_has() {
 	[ -d "$d" ]
 }
 
-# Validate card 2 as a single-partition FAT/exFAT data card before repair or
-# read-write mounting. Never format or relabel it. Bind only permitted
-# folders; absence preserves card-1 paths.
+# Card 2 must be a single-partition FAT/exFAT data card before repair or
+# read-write mounting; it is never formatted or relabeled. Only permitted
+# folders are bound; a missing one leaves card 1's path.
 card2() {
 	card2_inserted || return 0
 	echo "datapart: card 2 seen" > /dev/kmsg
@@ -263,7 +263,7 @@ card2_bind() {
 	return 0
 }
 
-# Log card-1 saves/states hidden by card-2 binds: files newer than the last
+# Card-1 saves and states hidden by card-2 binds are logged: files newer than the last
 # card-2 boot, or all files on first use. card2-migrate can copy them.
 card2_warn() {
 	clog=$MOUNT/.userdata/arcs/logs/card2.log
@@ -290,8 +290,7 @@ card2_warn() {
 }
 
 start() {
-	# Set 2 MiB read-ahead before library startup, matching the Brick's
-	# startup optimization.
+	# 2 MiB read-ahead before library startup, as on the Brick.
 	echo 2048 > /sys/block/mmcblk1/queue/read_ahead_kb
 	new=
 	DATA=$(part tortos)
@@ -310,8 +309,8 @@ start() {
 	fi
 	mkdir -p $MOUNT
 	mount -t exfat -o noatime $DATA $MOUNT || return 1
-	# Credit the saved random seed before Mesa starts; generate and sync
-	# the replacement in the background. First boot or an uncredited seed
+	# The saved random seed is credited before Mesa starts; its
+	# replacement is made and synced in the background. First boot or an uncredited seed
 	# may still wait for entropy.
 	mkdir -p $MOUNT/.plastron/seedrng
 	seedrng -d $MOUNT/.plastron/seedrng > /dev/null 2>&1 &
@@ -349,8 +348,8 @@ stop() {
 		grep -q " $CARD1_VIEW " /proc/mounts && umount_wait $CARD1_VIEW
 		umount_wait $MOUNT2
 	fi
-	# Save a fresh seed after entropy initialization so the next boot can
-	# credit it, including after first boot or power loss.
+	# A fresh seed, saved after entropy initialization, so the next boot
+	# can credit it, including after first boot or power loss.
 	seedrng -d $MOUNT/.plastron/seedrng > /dev/null 2>&1
 	umount_wait $MOUNT
 }

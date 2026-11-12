@@ -1,7 +1,7 @@
 #!/bin/sh
-# Write only ARC-S bootloader sectors 64-32767 after validating card layout,
-# exact input size and unmounted state. Back up the existing region, confirm
-# explicitly and read-verify the write. Shared partition UUIDs identify the
+# Writes only ARC-S bootloader sectors 64-32767, after checking the card
+# layout, the exact input size and that nothing is mounted. The existing
+# region is backed up, the write confirmed explicitly and read back. Shared partition UUIDs identify the
 # layout, not an individual card. Usage: sh scripts/write-arcs-bootloader.sh
 # /dev/sdX [FILE].
 set -eu

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install local/authorized_keys when present; the developer key is gitignored.
+# local/authorized_keys goes in when present; the developer key is gitignored.
 set -eu
 KEYS=$BR2_EXTERNAL_PX2_PATH/../local/authorized_keys
 
@@ -11,28 +11,28 @@ fi
 # Finder leaves .DS_Store files in the overlay folders on a Mac
 find "$TARGET_DIR" -name .DS_Store -delete
 
-# Create the data mount point in the image; the read-only root cannot create
-# it at boot.
+# The data mount point is made in the image; the read-only root cannot make it
+# at boot.
 mkdir -p "$TARGET_DIR/mnt/SDCARD"
 # And card 2's, and card 1's view under card 2's folders (datapart)
 mkdir -p "$TARGET_DIR/mnt/SDCARD2" "$TARGET_DIR/mnt/.card1"
 
-# Keep Bluetooth bonds and headset volumes on the persistent state partition;
-# other runtime state remains in RAM.
+# Bluetooth bonds and headset volumes live on the persistent state partition;
+# other runtime state stays in RAM.
 mkdir -p "${TARGET_DIR:?}/var/lib/state"
-# Disable package auto-start scripts for logging, dbus and Bluetooth;
+# The packages' auto-start scripts for logging, dbus and Bluetooth are off;
 # /etc/init.d/bluetooth owns their lifecycle.
 rm -f "${TARGET_DIR:?}/etc/init.d/S01syslogd" \
 	"${TARGET_DIR:?}/etc/init.d/S30dbus-daemon" "${TARGET_DIR:?}/etc/init.d/S40bluetoothd"
 rm -rf "${TARGET_DIR:?}/var/lib/bluetooth" "${TARGET_DIR:?}/var/lib/bluealsa"
 ln -s state/bluetooth "$TARGET_DIR/var/lib/bluetooth"
 ln -s state/bluealsa "$TARGET_DIR/var/lib/bluealsa"
-# Create symlink targets so later package installs can follow them; the
+# Symlink targets exist so later package installs can follow them; the
 # mounted state partition hides these placeholders at runtime.
 mkdir -p "$TARGET_DIR/var/lib/state/bluetooth" "$TARGET_DIR/var/lib/state/bluealsa"
 
-# Embed the TortOS version using the init script's version parser so build-
-# time and boot-time comparisons agree.
+# The TortOS version, embedded with the init script's own parser, so build-time
+# and boot-time comparisons agree.
 INIT=$TARGET_DIR/etc/init.d/tortos
 SEED_VERSION=$TARGET_DIR/usr/share/tortos/card/TortOS/VERSION
 if [ -f "$INIT" ] && [ -f "$SEED_VERSION" ]; then
@@ -83,9 +83,9 @@ if [ -d "$SEED_CARD" ]; then
 	ls "$L"
 fi
 
-# Validate ALSA configuration with host alsa-lib and require all named PCMs.
-# Fail the build on parse/alias conflicts, which would disable all device
-# audio.
+# The ALSA configuration is checked with host alsa-lib, every named PCM
+# required. A parse or alias conflict, which would silence the device, fails
+# the build.
 CHECK=$BUILD_DIR/alsa-conf-check
 cc -O2 -Wall -o "$CHECK" "$BR2_EXTERNAL_PX2_PATH/../scripts/alsa-conf-check.c" -lasound
 "$CHECK" "$TARGET_DIR/usr/share/alsa/alsa.conf" \

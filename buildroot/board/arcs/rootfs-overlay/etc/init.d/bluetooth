@@ -1,14 +1,14 @@
 #!/bin/sh
-# Control ARC-S Bluetooth through kernel H5 bind/unbind and the Bluetooth-type
-# rfkill. Start logging, D-Bus, bluetoothd, bluealsa and btplayer as needed;
-# stop audio services and detach the radio. Daemons are tracked by PID files;
+# ARC-S Bluetooth, through kernel H5 bind/unbind and the Bluetooth-type
+# rfkill. Start brings up logging, D-Bus, bluetoothd, bluealsa and btplayer as
+# needed; stop ends the audio services and detaches the radio. Daemons are tracked by PID files;
 # hci0 absence represents the off state to TortOS.
 RUN=/var/run
 STATE=/var/lib/state
 H5=/sys/bus/serial/drivers/hci_uart_h5
 BTPLAYER=/mnt/SDCARD/TortOS/btplayer
 
-# Mount plastron-state on demand for Bluetooth bonds and headset volumes.
+# plastron-state, mounted on demand for Bluetooth bonds and headset volumes.
 # Runtime symlinks point into it; without persistence, Bluetooth keeps no
 # lasting state.
 state() {
@@ -125,16 +125,16 @@ stopd() {
 }
 
 start() {
-	# Start the RAM syslog ring before Bluetooth services so their logs
-	# are available through logread.
+	# The RAM syslog ring starts before Bluetooth services, so their
+	# logs are available through logread.
 	daemon syslogd syslogd -n -C64
 	state
 	if ! running dbus; then
 		mkdir -p /run/dbus
 		daemon dbus dbus-daemon --system --nofork --nopidfile
 	fi
-	# Wait up to three seconds for the D-Bus socket before starting
-	# bluetoothd; it exits if the bus is not ready.
+	# Up to three seconds for the D-Bus socket before bluetoothd,
+	# which exits if the bus is not ready.
 	for i in $(seq 1 60); do
 		[ -S $RUN/dbus/system_bus_socket ] && break
 		usleep 50000
@@ -144,8 +144,8 @@ start() {
 	hciconfig hci0 up || return 1
 	daemon bluetoothd /usr/libexec/bluetooth/bluetoothd
 	daemon bluealsa bluealsa -S -p a2dp-source -p hfp-ag --a2dp-volume
-	# Start btplayer after bluetoothd to register Muse playback/volume
-	# control from headset AVRCP input.
+	# btplayer starts after bluetoothd, to register Muse playback and
+	# volume control from headset AVRCP input.
 	[ -x $BTPLAYER ] && daemon btplayer $BTPLAYER
 }
 

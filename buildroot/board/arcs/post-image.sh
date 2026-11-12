@@ -1,6 +1,6 @@
 #!/bin/sh
-# Assemble the image using the checked-in ARC-S bootloader artifacts and
-# verify sectors 64-32767 against their recorded region hash. Artifact
+# Assembles the image from the checked-in ARC-S bootloader artifacts, sectors
+# 64-32767 checked against their recorded region hash. Artifact
 # provenance is documented in THIRD-PARTY.md.
 set -eu
 BOARD_DIR=$(dirname "$0")
@@ -8,8 +8,8 @@ BOARD_DIR=$(dirname "$0")
 (cd "$BOARD_DIR/bootloader" && sha256sum -c --quiet SHA256SUMS)
 cp "$BOARD_DIR/bootloader/idbloader.bin" "$BOARD_DIR/bootloader/uboot.itb" \
 	"$BOARD_DIR/extlinux.conf" "$BINARIES_DIR/"
-# Create a 16 MiB ext4 state image with fixed UUID/hash seed and
-# SOURCE_DATE_EPOCH (default 0), for persistent Bluetooth state.
+# A 16 MiB ext4 state image with fixed UUID/hash seed and SOURCE_DATE_EPOCH
+# (default 0), for persistent Bluetooth state.
 rm -f "$BINARIES_DIR/state.ext4"
 dd if=/dev/zero of="$BINARIES_DIR/state.ext4" bs=1M count=0 seek=16 2> /dev/null
 E2FSPROGS_FAKE_TIME=${SOURCE_DATE_EPOCH:-0} "$HOST_DIR/sbin/mkfs.ext4" -q -F -L plastron-state \

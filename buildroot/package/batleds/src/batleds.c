@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Own the ARC-S LED triggers and poll every five seconds: amber while
+/* Owns the ARC-S LED triggers and polls every five seconds: amber while
  * charging, flashing red on battery at <=10% or below 3.35 V under load,
  * otherwise green. Init respawns the service. */
 #include <stdio.h>
@@ -11,9 +11,8 @@
 #define LEDS    "/sys/class/leds/"
 
 #define LOW_PERCENT 10
-/* Use 3.35 V under load as a charge-counter fallback, below the normal 10%
- * threshold. The former 3.5 V floor warned near 20%; preserve calibration
- * evidence in hardware notes. */
+/* 3.35 V under load is a charge-counter fallback, below the normal 10%
+ * threshold (DECISIONS.md, Battery lights). */
 #define FLOOR_UV    3350000
 
 enum { GREEN, AMBER, RED, NLEDS };

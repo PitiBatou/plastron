@@ -1,5 +1,5 @@
 #!/bin/sh
-# Keep adc-keys open so the kernel polls SARADC MODE input and forwards
+# Holds adc-keys open, so the kernel polls SARADC MODE input and forwards
 # BTN_MODE to rg_arc_joypad. Init respawns this reader.
 for dev in /sys/class/input/event*; do
 	if [ "$(cat "$dev/device/name" 2>/dev/null)" = adc-keys ]; then

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copy selected folders from card 1 (/mnt/.card1) to card 2.
+# Copies selected folders from card 1 (/mnt/.card1) to card 2.
 #
 #   card2-migrate FOLDER...          what would be copied (nothing is written)
 #   card2-migrate --copy FOLDER...   copy it (--copy may come anywhere)
@@ -8,9 +8,10 @@
 # FOLDER is one of /etc/arcs-card2.conf's. Default is a dry run; --copy
 # writes, and --newer replaces older destination files after moving them to
 # card 2's .card2-migrate/replaced-<date>-<pid>/. A folder is listed whole
-# before anything is copied, or not copied at all. Verify copies and leave
-# sources intact. Merge library.db through card2-libmerge instead of copying
-# SQLite sidecars. Stop TortOS before database writes and reboot afterward.
+# before anything is copied, or not copied at all. Copies are verified and
+# sources left intact. library.db merges through card2-libmerge; SQLite
+# sidecars are never copied. TortOS must be stopped before database writes,
+# and the device rebooted afterward.
 set -u
 
 # Card 2's layout, shared with datapart
@@ -54,8 +55,8 @@ if [ -n "$copy" ] && [ -n "$lib" ] && pidof tortos.elf diatom muse > /dev/null; 
 	die "TortOS has card 2's library.db open. Stop it first (/etc/init.d/tortos stop), and reboot afterwards"
 fi
 
-# Copy $1 to a temporary destination, verify it, then rename to $2. If $3 is
-# set, move the old destination there first. Rename failures are reported.
+# Copies $1 to a temporary destination, verifies it, then renames it to $2.
+# With $3 set, the old destination moves there first. Rename failures are reported.
 put() {
 	mkdir -p "${2%/*}" &&
 		cp -p "$1" "$2.card2-migrate" &&

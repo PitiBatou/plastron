@@ -1,7 +1,7 @@
 #!/bin/sh
-# Update a recognized, unmounted ARC-S card from make arcs: write the root
-# filesystem to partition 2 and read it back, and replace only the kernel,
-# DTB and extlinux.conf on partition 1. The partition table, bootloader,
+# Updates a recognized, unmounted ARC-S card from make arcs: the root
+# filesystem goes to partition 2 and is read back, and only the kernel, DTB
+# and extlinux.conf on partition 1 are replaced. The partition table, bootloader,
 # other boot files (the battery log) and the data partition stay as they are.
 # A whole out/arcs-sdcard.img would restore the image's table without the data
 # partition, which the next boot then makes and formats afresh: whole images
@@ -52,8 +52,8 @@ printf 'Type yes to go on: '
 read -r answer
 [ "$answer" = yes ] || die "nothing written"
 
-# Use direct I/O for writing and readback verification so a page-cache hit
-# cannot masquerade as a completed card write.
+# Direct I/O for writing and read-back, so a page-cache hit cannot pass for a
+# completed card write.
 sudo dd if="$OUT/rootfs.squashfs" of="$P2" bs=4M oflag=direct conv=fsync status=progress
 want=$(sha256sum < "$OUT/rootfs.squashfs" | cut -d' ' -f1)
 got=$(sudo dd if="$P2" bs=4M count=$(( (root_size + 4194303) / 4194304 )) iflag=direct status=none |
@@ -69,7 +69,7 @@ sudo cp "$OUT/Image" "$mnt/Image"
 sudo cp "$OUT/$DTB" "$mnt/device_trees/$DTB"
 sudo cp "$OUT/extlinux.conf" "$mnt/extlinux/extlinux.conf"
 sync
-# Read from the card, not the cache the copies just filled
+# Reads from the card, not the cache the copies just filled
 sudo sh -c 'echo 3 > /proc/sys/vm/drop_caches'
 for f in Image "device_trees/$DTB" extlinux/extlinux.conf; do
 	[ "$(sha256sum < "$OUT/${f##*/}")" = "$(sudo sha256sum < "$mnt/$f")" ] ||

@@ -63,7 +63,7 @@ cable_watch() {
 
 case "$1" in
 start)
-	# On the Pixel the port's role switch starts out as host. Make it a
+	# On the Pixel the port's role switch starts out as host. It is made a
 	# device, so the gadget actually connects (only ever this way: going
 	# host while the Mac supplies VBUS is what ROCKNIX's script warns can fry
 	# a board). The ARC-S's device tree makes the port a device only, so
