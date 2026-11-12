@@ -94,3 +94,10 @@ contributors (and JELOS before them); each patch keeps its author's headers.
 `THIRD-PARTY.md` (its "Anbernic RG ARC-S" section) has the licenses and
 sources, and the RikuGame workspace's `CREDITS.md` names every patch author
 and upstream project.
+
+## Markers
+
+Every change to one of upstream's files carries a `RikuGame` marker: a
+`RikuGame:` comment over a block, a trailing `RikuGame` on a changed line, or a
+marker line just above lines that can't carry a comment. Files that are wholly
+ours carry none. `make check-arcs` checks this against `origin/main` (`scripts/rikugame-marks.py`).

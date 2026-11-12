@@ -198,6 +198,7 @@ int main(void)
 	drmModeConnector *conn = NULL;
 	for (int i = 0; res && i < res->count_connectors; i++) {
 		conn = drmModeGetConnector(fd, res->connectors[i]);
+/* RikuGame */
 #ifdef SPLASH_DSI_ONLY
 		/* The RG ARC-S: an HDMI cable may be in as well, and the frames are
 		 * turned for the panel */
@@ -218,6 +219,7 @@ int main(void)
 	}
 	drmModeModeInfo mode = conn->modes[0];
 	uint32_t crtc = res->crtcs[0];
+/* RikuGame */
 #ifdef SPLASH_DSI_ONLY
 	/* Which of the VOP's video ports can drive the panel: not always the first */
 	if (conn->count_encoders) {

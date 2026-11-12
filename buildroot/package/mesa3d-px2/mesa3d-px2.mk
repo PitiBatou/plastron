@@ -1,7 +1,7 @@
 ################################################################################
 #
-# mesa3d-px2: Mesa for the Pixel 2 and the RG ARC-S (see Config.in for why
-# not mesa3d)
+# mesa3d-px2: Mesa for the Pixel 2 (see Config.in for why not mesa3d)
+# RikuGame: and for the RG ARC-S
 #
 ################################################################################
 

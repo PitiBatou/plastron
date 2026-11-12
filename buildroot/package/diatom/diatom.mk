@@ -7,8 +7,9 @@
 DIATOM_VERSION = local
 DIATOM_SITE = /diatom
 DIATOM_SITE_METHOD = local
-# The Brick's system is the one with the Brick's GPU libraries; another
-# device is named outright, as for TortOS (BR2_PACKAGE_TORTOS_DEVICE)
+# The Brick's system is the one with the Brick's GPU libraries
+# RikuGame: another device is named outright, as for TortOS
+# (BR2_PACKAGE_TORTOS_DEVICE)
 DIATOM_PORT = $(or $(call qstrip,$(BR2_PACKAGE_TORTOS_DEVICE)),$(if $(BR2_PACKAGE_PVR_GE8300),brick,pixel2))
 ifeq ($(DIATOM_PORT),brick)
 DIATOM_DEPENDENCIES = sdl2 zlib host-pkgconf
@@ -24,10 +25,11 @@ DIATOM_REDISTRIBUTE = NO
 # What git ignores stays behind: build products, cores, sysroots, notes
 DIATOM_OVERRIDE_SRCDIR_RSYNC_EXCLUSIONS = --filter=:-_.gitignore --exclude=/.claude
 
-# Diatom's port for the device (port/brick.c, port/pixel2.c, port/arcs.c).
-# Its build finds the libraries with pkg-config, which in Buildroot's PATH
-# answers for this system's: SDL2 on the Brick; SDL2, EGL, GLES, GBM and
-# libdrm on the Pixel 2 and the RG ARC-S.
+# Diatom's port for the device (port/brick.c or port/pixel2.c). Its build
+# finds the libraries with pkg-config, which in Buildroot's PATH answers for
+# this system's: SDL2 on the Brick; SDL2, EGL, GLES, GBM and libdrm on the
+# Pixel 2.
+# RikuGame: port/arcs.c on the RG ARC-S, with the Pixel 2's libraries.
 define DIATOM_BUILD_CMDS
 	$(TARGET_MAKE_ENV) $(MAKE) -C $(@D) PORT=$(DIATOM_PORT) CC="$(TARGET_CC)"
 endef

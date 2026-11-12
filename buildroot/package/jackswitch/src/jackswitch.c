@@ -8,7 +8,7 @@
  * to HP while headphones are in and SPK otherwise, once at startup and then
  * on every change. It sleeps in read() in between.
  *
- * On the RG ARC-S the speaker's amplifier is fed from the headphone outputs,
+ * RikuGame: on the RG ARC-S the speaker's amplifier is fed from the headphone outputs,
  * so the mux stays on HP for both, and the device tree's "Internal Speakers"
  * pin switch turns the speaker off while headphones are in. Which of the two
  * a device does is told by whether its card has that switch. The card is the
@@ -60,7 +60,7 @@ static void log_to_kernel(const char *text)
 	}
 }
 
-/* The first sound card with a "Playback Mux" control, or NULL */
+/* RikuGame: the first sound card with a "Playback Mux" control, or NULL */
 static snd_ctl_t *open_codec(void)
 {
 	int card = -1;
@@ -133,7 +133,7 @@ static int set_output(snd_ctl_t *ctl, const char *output)
 	return -1;
 }
 
-/* Sound to the headphones or the speaker, whichever way this card does it */
+/* RikuGame: sound to the headphones or the speaker, whichever way this card does it */
 static int follow_jack(snd_ctl_t *ctl, int headphones, int speaker_switch)
 {
 	if (speaker_switch)
@@ -153,7 +153,7 @@ int main(void)
 		return 1;
 	}
 
-	/* A card with the speaker switch keeps the mux on HP throughout */
+	/* RikuGame: A card with the speaker switch keeps the mux on HP throughout */
 	int speaker_switch = set_speaker(ctl, !headphones_in(fd)) == 0;
 	if ((speaker_switch && set_output(ctl, "HP") < 0) ||
 	    (!speaker_switch && set_output(ctl, headphones_in(fd) ? "HP" : "SPK") < 0)) {
@@ -165,7 +165,7 @@ int main(void)
 	struct input_event event;
 	while (read(fd, &event, sizeof(event)) == sizeof(event)) {
 		if (event.type == EV_SW && event.code == SW_HEADPHONE_INSERT)
-			follow_jack(ctl, event.value, speaker_switch);
+			follow_jack(ctl, event.value, speaker_switch);   /* RikuGame */
 	}
 	return 1;
 }

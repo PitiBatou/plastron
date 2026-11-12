@@ -12,7 +12,7 @@ define PX2_LINUX_ADD_DTS
 endef
 LINUX_PRE_BUILD_HOOKS += PX2_LINUX_ADD_DTS
 
-# The RG ARC-S's kernel builds its Wi-Fi firmware and the regulatory database
+# RikuGame: the RG ARC-S's kernel builds its Wi-Fi firmware and the regulatory database
 # in (CONFIG_EXTRA_FIRMWARE, board/arcs/linux-arcs.config), read from the
 # target's /lib/firmware, where linux-firmware and wireless-regdb install them
 # (Buildroot builds both before the kernel). Buildroot doesn't set the

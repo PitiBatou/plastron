@@ -1,10 +1,13 @@
 #!/bin/sh
-# Derives buildroot/board/<board>/linux.config from ROCKNIX's config
-# (linux.config.rocknix) and our changes (linux-<board>.config). Runs in the
+# Derives buildroot/board/px2/linux.config from ROCKNIX's config
+# (linux.config.rocknix) and our changes (linux-px2.config). Runs in the
 # build container against a kernel tree with our patches applied, since
-# some of the options only exist once they are. The board is px2 unless named:
+# some of the options only exist once they are:
 #
 #   sh /src/scripts/kernel-config.sh /work/output/build/linux-7.1.2
+#
+# RikuGame: another board by name, its board/<board>/ and linux-<board>.config:
+#
 #   sh /src/scripts/kernel-config.sh /work/output-arcs/build/linux-7.0.2 arcs
 set -eu
 

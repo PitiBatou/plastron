@@ -9,8 +9,8 @@ TORTOS_SITE = /tortos
 TORTOS_SITE_METHOD = local
 # diatom too: its binary goes on the card with TortOS's (see the install)
 TORTOS_DEPENDENCIES = sdl2 sdl2_image sdl2_ttf ffmpeg sqlite alsa-lib zlib diatom
-# libdbus for btplayer, built only for the devices with Bluetooth, the Brick
-# and the RG ARC-S (below)
+# libdbus for btplayer, built only for the Brick (below)
+# RikuGame: and the RG ARC-S
 TORTOS_DEPENDENCIES += $(if $(filter brick arcs,$(TORTOS_DEVICE)),dbus)
 TORTOS_LICENSE = GPL-3.0+
 TORTOS_LICENSE_FILES = LICENSE THIRD-PARTY-LICENSES.md
@@ -38,8 +38,9 @@ TORTOS_OVERRIDE_SRCDIR_RSYNC_EXCLUSIONS = \
 TORTOS_BUILD_DIR = build-$(TORTOS_DEVICE)
 #
 # The Brick's system is the one with the Brick's GPU libraries: TortOS's
-# Brick device file (src/device/brick.c) then, into build-brick/. Another
-# device is named outright (BR2_PACKAGE_TORTOS_DEVICE: the RG ARC-S's arcs).
+# Brick device file (src/device/brick.c) then, into build-brick/.
+# RikuGame: another device is named outright (BR2_PACKAGE_TORTOS_DEVICE: the
+# RG ARC-S's arcs).
 TORTOS_DEVICE = $(or $(call qstrip,$(BR2_PACKAGE_TORTOS_DEVICE)),$(if $(BR2_PACKAGE_PVR_GE8300),brick,pixel2))
 #
 # The ScreenScraper pair comes from the file the Makefile mounts, read here
@@ -49,6 +50,7 @@ TORTOS_SS_ENV = /tortos-ss.env
 # The version is TortOS's own, from its Makefile's VERSION line: cross.mk
 # alone says 0.0, and the Pixel's About page did until 2026-10-03.
 TORTOS_VERSION_NUMBER = $$(sed -n 's/^VERSION ?= //p' $(@D)/Makefile)
+# RikuGame: COMMIT for the About page, and TORTOS_UPDATER (below)
 define TORTOS_BUILD_CMDS
 	SS_DEVID="$$(sed -n 's/^SS_DEVID=//p' $(TORTOS_SS_ENV) 2>/dev/null | head -1)" \
 	SS_DEVPASS="$$(sed -n 's/^SS_DEVPASS=//p' $(TORTOS_SS_ENV) 2>/dev/null | head -1)" \
@@ -66,9 +68,10 @@ endef
 # carry: not built and not installed, so it can't run by mistake
 TORTOS_UPDATER = $(if $(filter arcs,$(TORTOS_DEVICE)),,$(TORTOS_BUILD_DIR)/tortos-update)
 #
-# And on the Brick and the RG ARC-S, the ones with Bluetooth, btplayer
-# (tools/btplayer.c): a headset's play, pause, next and previous for Muse,
-# and its own volume, run from the card by /etc/init.d/bluetooth
+# And on the Brick, the one with Bluetooth, btplayer (tools/btplayer.c): a
+# headset's play, pause, next and previous for Muse, and its own volume,
+# run from the card by /etc/init.d/bluetooth
+# RikuGame: and on the RG ARC-S, which has Bluetooth too
 TORTOS_EXTRA = $(if $(filter brick arcs,$(TORTOS_DEVICE)),$(TORTOS_BUILD_DIR)/btplayer)
 
 # TortOS runs from the card's games partition, as on the Brick, so it can be
@@ -93,6 +96,7 @@ define TORTOS_INSTALL_TARGET_CMDS
 		sh $(@D)/mk/payload.sh
 endef
 else
+# RikuGame: any device by name, and btplayer where it is built
 define TORTOS_INSTALL_TARGET_CMDS
 	DEVICE=$(TORTOS_DEVICE) OUT=$(TORTOS_CARD) VERSION="$(TORTOS_VERSION_NUMBER)" \
 		TORTOS_ELF=$(@D)/$(TORTOS_BUILD_DIR)/tortos.elf \
@@ -112,6 +116,7 @@ endif
 define TORTOS_INSTALL_UPDATER
 	$(INSTALL) -D -m 0755 $(@D)/$(TORTOS_BUILD_DIR)/tortos-update $(TARGET_DIR)/usr/sbin/tortos-update
 endef
+# RikuGame
 ifneq ($(TORTOS_DEVICE),arcs)
 TORTOS_POST_INSTALL_TARGET_HOOKS += TORTOS_INSTALL_UPDATER
 endif

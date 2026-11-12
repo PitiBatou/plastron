@@ -9,22 +9,22 @@ BUILDROOT=/work/buildroot-$BUILDROOT_VERSION
 # FLAVOR=tortos (the default) is the base system with TortOS on top;
 # FLAVOR=base is the base system alone. Separate outputs, so switching
 # never leaves one's files in the other. FLAVOR=brick is the TrimUI Brick's
-# system, its own defconfig with its own toolchain. FLAVOR=arcs is the
-# Anbernic RG ARC-S's, TortOS on its base system (configs/arcs_defconfig and
-# board/arcs/tortos.config).
+# system, its own defconfig with its own toolchain.
+# RikuGame: FLAVOR=arcs is the Anbernic RG ARC-S's, TortOS on its base system
+# (configs/arcs_defconfig and board/arcs/tortos.config).
 FLAVOR=${FLAVOR:-tortos}
 DEFCONFIG=px2_defconfig
 case $FLAVOR in
 tortos) OUTPUT=/work/output ;;
 base) OUTPUT=/work/output-base ;;
 brick) OUTPUT=/work/output-brick DEFCONFIG=brick_defconfig ;;
-arcs) OUTPUT=/work/output-arcs DEFCONFIG=arcs_defconfig ;;
+arcs) OUTPUT=/work/output-arcs DEFCONFIG=arcs_defconfig ;;   # RikuGame
 *) echo "unknown FLAVOR $FLAVOR" >&2; exit 1 ;;
 esac
 # A release builds in an empty output folder of its own (scripts/release.sh)
 OUTPUT=${PLASTRON_OUTPUT:-$OUTPUT}
 
-# Buildroot's tarball, checked against the SHA-256 in its release's signed
+# RikuGame: Buildroot's tarball, checked against the SHA-256 in its release's signed
 # hash list (buildroot.org/downloads/buildroot-$BUILDROOT_VERSION.tar.xz.sign),
 # fetched to a .part name and kept only when it matches. Extracted into a
 # .part folder and renamed into place once whole, with a mark inside: a

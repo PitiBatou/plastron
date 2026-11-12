@@ -22,6 +22,7 @@ SOURCES := -v $(TORTOS_SRC):/tortos:ro -v $(DIATOM_SRC):/diatom:ro -v $(TORTOS_V
 	$(if $(wildcard $(TORTOS_SS_ENV)),-v $(TORTOS_SS_ENV):/tortos-ss.env:ro)
 DOCKER_RUN := docker run --rm -t -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE)
 
+# RikuGame
 .PHONY: all builder volume image base arcs brick brick-inputs brick-kernel brick-bootloader brick-probe bootloader arcs-bootloader arcs-bootloader-diag shell linux-rebuild copy-out clean-output release release-pixel2 release-brick third-party
 
 all: image
@@ -65,8 +66,10 @@ check-arcs:
 
 # datapart (card 2's binds, fsck results, card 2's layout), card2-migrate,
 # card2-libmerge on TortOS's schema, the Bluetooth daemons' PID files, the
-# kernel deploy's rollback, and the card writers' layout check
+# kernel deploy's rollback, the card writers' layout check, and the markers
+# on our changes to upstream files
 check-arcs-scripts:
+	python3 scripts/rikugame-marks.py
 	sh scripts/datapart-check.sh
 	sh scripts/card2-migrate-check.sh
 	TORTOS_SRC=$(TORTOS_SRC) sh scripts/card2-libmerge-check.sh
@@ -144,7 +147,7 @@ bootloader: builder volume
 	docker run --rm --platform linux/amd64 -v $(CURDIR):/src -v $(VOLUME):/work \
 		$(BASE_IMAGE) sh /src/scripts/pack-bootloader.sh
 
-# The RG ARC-S's bootloader, built here (scripts/build-arcs-bootloader.sh), into
+# RikuGame: the RG ARC-S's bootloader, built here (scripts/build-arcs-bootloader.sh), into
 # out/arcs-bootloader.bin. Needs a make arcs first, for its toolchain. Goes on
 # a card with scripts/write-arcs-bootloader.sh. Images carry the copy committed in
 # board/arcs/bootloader (idbloader.img, u-boot.itb; SHA256SUMS and region.sha256):
