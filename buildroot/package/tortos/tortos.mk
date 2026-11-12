@@ -57,8 +57,14 @@ define TORTOS_BUILD_CMDS
 		CC="$(TARGET_CC)" SYSROOT="$(STAGING_DIR)" DEVICE=$(TORTOS_DEVICE) \
 		BUILD=$(TORTOS_BUILD_DIR) VERSION="$(TORTOS_VERSION_NUMBER)" \
 		COMMIT="$$(git -c safe.directory='*' -C $(TORTOS_SITE) rev-parse --short=7 HEAD 2>/dev/null)$$(git -c safe.directory='*' -C $(TORTOS_SITE) diff --quiet HEAD 2>/dev/null || echo +)" \
-		$(TORTOS_BUILD_DIR)/tortos.elf $(TORTOS_BUILD_DIR)/muse $(TORTOS_EXTRA)
+		XZ_DIR=/tortos-vendor/xz-embedded \
+		$(TORTOS_BUILD_DIR)/tortos.elf $(TORTOS_BUILD_DIR)/muse \
+		$(TORTOS_UPDATER) $(TORTOS_EXTRA)
 endef
+#
+# RikuGame: no updater on the RG ARC-S, whose images the release feed doesn't
+# carry: not built and not installed, so it can't run by mistake
+TORTOS_UPDATER = $(if $(filter arcs,$(TORTOS_DEVICE)),,$(TORTOS_BUILD_DIR)/tortos-update)
 #
 # And on the Brick and the RG ARC-S, the ones with Bluetooth, btplayer
 # (tools/btplayer.c): a headset's play, pause, next and previous for Muse,
@@ -96,6 +102,18 @@ define TORTOS_INSTALL_TARGET_CMDS
 		VENDOR_DIR=/tortos-vendor \
 		sh $(@D)/mk/payload.sh
 endef
+endif
+
+# The updater (TortOS's tools/tortos-update/, TortOS#69), on the root rather
+# than the card: it runs after the card is unmounted, as init's ::restart:
+# action (each board's inittab), and writes the system it was installed with.
+# Static, built from TortOS's mk/cross.mk with XZ Embedded from the vendor/
+# the Makefile mounts.
+define TORTOS_INSTALL_UPDATER
+	$(INSTALL) -D -m 0755 $(@D)/$(TORTOS_BUILD_DIR)/tortos-update $(TARGET_DIR)/usr/sbin/tortos-update
+endef
+ifneq ($(TORTOS_DEVICE),arcs)
+TORTOS_POST_INSTALL_TARGET_HOOKS += TORTOS_INSTALL_UPDATER
 endif
 
 # Its start and stop, the same on both devices: copied onto the card from the
