@@ -352,15 +352,7 @@ stop() {
 	# Save a fresh seed after entropy initialization so the next boot can
 	# credit it, including after first boot or power loss.
 	seedrng -d $MOUNT/.plastron/seedrng > /dev/null 2>&1
-	n=0
-	until umount $MOUNT 2>/dev/null; do
-		n=$((n + 1))
-		if [ $n -ge 60 ]; then
-			echo "datapart: $MOUNT still in use after 3 s, left for the next boot to check" > /dev/kmsg
-			return 1
-		fi
-		usleep 50000
-	done
+	umount_wait $MOUNT
 }
 
 case "$1" in
