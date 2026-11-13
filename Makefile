@@ -66,7 +66,8 @@ check-arcs:
 
 # datapart (card 2's binds, fsck results, card 2's layout), card2-migrate,
 # card2-libmerge on TortOS's schema, the Bluetooth daemons' PID files, the
-# kernel deploy's rollback, the card writers' layout check, and the markers
+# kernel deploy's rollback, the card writers' layout check, the device-side
+# bootloader writer (RikuGame), and the markers
 # on our changes to upstream files
 check-arcs-scripts:
 	python3 scripts/rikugame-marks.py
@@ -76,6 +77,7 @@ check-arcs-scripts:
 	sh scripts/bluetooth-check.sh
 	sh scripts/deploy-arcs-boot-check.sh
 	sh scripts/arcs-card-layout-check.sh
+	sh scripts/arcs-bootloader-write-check.sh   # RikuGame
 
 # The TrimUI Brick's system (configs/brick_defconfig), in output-brick.
 # Imagination's GPU libraries for it are closed and never committed: they
