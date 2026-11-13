@@ -1,3 +1,4 @@
 rect=265 23 1388 1032
 source=Watomsk/Overlays, PSX.png (1080p)
-license=none stated; local only, ask Watomsk before bundling
+url=https://github.com/Watomsk/Overlays
+license=none stated; shipped with credit

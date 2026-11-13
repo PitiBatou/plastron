@@ -1,4 +1,5 @@
 rect=382 24 1152 1032
 scale=integer
 source=Watomsk/Overlays, GBP.png (1080p)
-license=none stated; local only, ask Watomsk before bundling
+url=https://github.com/Watomsk/Overlays
+license=none stated; shipped with credit

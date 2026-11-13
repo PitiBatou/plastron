@@ -1,4 +1,5 @@
 rect=266 86 1388 908
 scale=integer
 source=Watomsk/Overlays, GBA-Alt.png (1080p)
-license=none stated; local only, ask Watomsk before bundling
+url=https://github.com/Watomsk/Overlays
+license=none stated; shipped with credit

@@ -1,3 +1,4 @@
 rect=285 24 1350 1031
 source=Watomsk/Overlays, NES.png (1080p)
-license=none stated; local only, ask Watomsk before bundling
+url=https://github.com/Watomsk/Overlays
+license=none stated; shipped with credit

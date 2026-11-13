@@ -1,5 +1,6 @@
 rect=53 0 533 480
 source=ourigen/perfect_overlays
+url=https://github.com/ourigen/perfect_overlays
 by=ourigen, after 1playerinsertcoin, with bezels by mugwomp93 and drkhrse
-license=none stated; ask the author before publishing
+license=none stated; shipped with credit
 from=perfect_overlays-HEAD/GB/drkhrse/Perfect_DMG-EX.png

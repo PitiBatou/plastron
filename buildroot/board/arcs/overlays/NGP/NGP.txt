@@ -1,5 +1,6 @@
 rect=78 12 480 456
 source=drkhrse/drkhrse_miyoo_bezels (frame), mugwomp93/muOS_Customization (grid)
+url=https://github.com/drkhrse/drkhrse_miyoo_bezels https://github.com/mugwomp93/muOS_Customization
 by=drkhrse (Not for commercial use), mugwomp93; combined by the workspace's shelf-art/overlays/graft.py
-license=none stated; ask the author before publishing
+license=none stated; shipped with credit
 from=NGP/d-NGP.png, NGPC/m-NGPC.png

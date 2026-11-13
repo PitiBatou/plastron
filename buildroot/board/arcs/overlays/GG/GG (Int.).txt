@@ -1,5 +1,6 @@
 rect=80 24 480 432
 source=drkhrse/drkhrse_miyoo_bezels (frame), Perfect_GG.png from a Reddit r/MiyooMini post (mask)
+url=https://github.com/drkhrse/drkhrse_miyoo_bezels https://www.reddit.com/r/MiyooMini/comments/199wwsw/i_made_a_sega_game_gear_overlay/
 by=drkhrse (Not for commercial use), 1playerinsertcoin; combined by the workspace's shelf-art/overlays/graft.py
-license=none stated; ask the author before publishing
+license=none stated; shipped with credit
 from=GG/d-GG_int.png, GG/p-Perfect_GG.png

@@ -150,38 +150,43 @@ Diatom's.
                    file by the workspace's workbench/looks/arcs-looks.py.
 
   buildroot/board/arcs/overlays/ (frames in the workspace's shelf-art/overlays/frames/)
-                   Overlay images for the ARC-S's 640x480 panel. ourigen's
-                   Perfect Overlays (github.com/ourigen/perfect_overlays),
-                   derived from 1playerinsertcoin's work, with bezels from
-                   mugwomp93 and drkhrse. drkhrse's bezels
-                   (github.com/drkhrse/drkhrse_miyoo_bezels, "Not for
-                   commercial use") with grids from Jeltr0n
-                   (github.com/Jeltr0n/Retro-Overlays) and mugwomp93
-                   (github.com/mugwomp93/muOS_Customization), combined by
-                   the workspace's shelf-art/overlays/graft.py. NONE STATES A LICENSE: for
-                   development only until each author has given permission.
-                   Each image's .txt names its sources. The Game Gear's two
-                   carry 1playerinsertcoin's Perfect GG LCD mask (a Reddit
-                   r/MiyooMini post, "I made a Sega Game Gear overlay", 2024)
-                   in drkhrse's frames.
+                   Overlay images for the ARC-S's 640x480 panel, from:
+                   - ourigen's Perfect Overlays, after 1playerinsertcoin's
+                     grids, with bezels by mugwomp93 and drkhrse:
+                     https://github.com/ourigen/perfect_overlays
+                   - drkhrse's bezels ("Not for commercial use"):
+                     https://github.com/drkhrse/drkhrse_miyoo_bezels
+                   - mugwomp93's NGPC grid (NGPC_mugwomp93.zip):
+                     https://github.com/mugwomp93/muOS_Customization
+                   - 1playerinsertcoin's Perfect GG LCD mask, from the Reddit
+                     post "I made a Sega Game Gear overlay" (r/MiyooMini, 2024):
+                     https://www.reddit.com/r/MiyooMini/comments/199wwsw/i_made_a_sega_game_gear_overlay/
+                   The Int. versions and the Game Gear and Neo Geo Pocket ones
+                   are combined by the workspace's shelf-art/overlays/graft.py.
+                   No license stated by any of them; shipped with credit.
+                   Each image's .txt names its authors and, in url=, the
+                   original files.
 
   buildroot/board/arcs/overlays/HDMI/
-                   Borders for a TV, 1920x1080, by Watomsk
-                   (github.com/Watomsk/Overlays), their black variants, renamed.
-                   NO LICENSE STATED: for development only until Watomsk has
-                   given permission. Each image's .txt names its source file.
-                   NGP/ and NGPC/ are mugwomp93's frames
-                   (github.com/mugwomp93/1024x768_overlays, NGP_NGPC), scaled
-                   to 1440x1080 and centred; no license stated either.
-                   GG/ is ours, flat after a Retroid Pocket 5's: Wikimedia
-                   Commons' Game Gear (US/JP) and SEGA logo SVGs, public domain
-                   as text logos and Sega's trademarks, and lettering set in
-                   Poppins Medium (SIL OFL 1.1). Made outside the repos, in
-                   the workspace's shelf-art/gg-hdmi, which keeps the script,
-                   the SVGs and the font with its license.
-                   Its power LED and POWER label are Watomsk's, copied as is
-                   from his GBC overlay (shelf-art/gg-hdmi/add-led.py): no
-                   license stated, so GG/ too needs his permission first.
+                   Borders for a TV, 1920x1080, by Watomsk, their black
+                   variants, renamed: https://github.com/Watomsk/Overlays
+                   NGP/ and NGPC/ are mugwomp93's frames, scaled to 1440x1080
+                   and centred:
+                   https://github.com/mugwomp93/1024x768_overlays (NGP_NGPC)
+                   GG/ is ours, flat after a Retroid Pocket 5's, made by the
+                   workspace's shelf-art/gg-hdmi (which keeps the script, the
+                   SVGs and the font with its license), from:
+                   - Wikimedia Commons' Game Gear (US/JP) and SEGA logos,
+                     public domain as text logos and Sega's trademarks:
+                     https://commons.wikimedia.org/wiki/File:Game_gear_us-jp_logo.svg
+                     https://commons.wikimedia.org/wiki/File:SEGA_logo_(no_R_mark).svg
+                   - Poppins Medium, SIL OFL 1.1:
+                     https://github.com/google/fonts/tree/main/ofl/poppins
+                   - Watomsk's power LED and POWER label, copied as is from
+                     his GBC overlay (shelf-art/gg-hdmi/add-led.py).
+                   No license stated by Watomsk or mugwomp93; shipped with
+                   credit. Each image's .txt names its source and, in url=,
+                   where it came from.
 
   buildroot/board/px2/patches/linux/
                    Patches to the Linux kernel, from ROCKNIX and from
