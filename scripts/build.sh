@@ -72,4 +72,10 @@ if [ -n "$FRAGMENT" ]; then
 		"$OUTPUT/.config" "$FRAGMENT" >/dev/null
 	make -C "$OUTPUT" olddefconfig >/dev/null
 fi
+# RikuGame: an ARC-S release leaves the bring-up tools out
+if [ "$FLAVOR" = arcs ] && [ "${PLASTRON_RELEASE:-0}" = 1 ]; then
+	"$BUILDROOT/support/kconfig/merge_config.sh" -m -O "$OUTPUT" \
+		"$OUTPUT/.config" /src/buildroot/board/arcs/release.config >/dev/null
+	make -C "$OUTPUT" olddefconfig >/dev/null
+fi
 make -C "$OUTPUT" "$@"

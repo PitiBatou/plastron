@@ -21,9 +21,11 @@ DEVICE=$2
 case $DEVICE in
 pixel2) FLAVOR=tortos ;;
 brick) FLAVOR=brick ;;
-*) echo "release: unknown device $DEVICE (pixel2 or brick)" >&2; exit 1 ;;
+arcs) FLAVOR=arcs ;;   # RikuGame
+*) echo "release: unknown device $DEVICE (pixel2, brick or arcs)" >&2; exit 1 ;;   # RikuGame
 esac
 NAME=TortOS-v$VERSION-$DEVICE
+[ "$DEVICE" = arcs ] && NAME=RikuGame-v$VERSION-$DEVICE   # RikuGame
 OUTPUT=/work/release-output-$DEVICE
 RELEASE=/work/release
 SOURCES=$OUTPUT/legal-info/sources
@@ -35,6 +37,7 @@ PLASTRON_RELEASE=1 FLAVOR=$FLAVOR PLASTRON_OUTPUT=$OUTPUT sh /src/scripts/build.
 # that no longer matches would credit what the image doesn't carry, or miss
 # what it does
 BOARD=$( [ "$DEVICE" = pixel2 ] && echo px2 || echo brick )
+[ "$DEVICE" = arcs ] && BOARD=arcs   # RikuGame
 python3 /src/scripts/third-party.py "$OUTPUT/legal-info/manifest.csv" "$DEVICE" > /tmp/third-party-$DEVICE.md
 if ! cmp -s /tmp/third-party-$DEVICE.md "/src/buildroot/board/$BOARD/third-party-packages.md"; then
 	echo "release: buildroot/board/$BOARD/third-party-packages.md doesn't match this build's packages:" >&2
@@ -67,7 +70,7 @@ if [ "$DEVICE" = pixel2 ]; then
 	TFA_COMMIT=$(sed -n 's/^TFA_COMMIT=//p' /src/scripts/build-bootloader.sh)
 	mkdir -p "$SOURCES/tf-a-$TFA_COMMIT"
 	cp "/work/dl/tf-a-$TFA_COMMIT.tar.gz" "$SOURCES/tf-a-$TFA_COMMIT/"
-else
+elif [ "$DEVICE" = brick ]; then   # RikuGame
 	# The Brick's kernel and the modules it loads are built outside Buildroot
 	# (make brick-kernel), so legal-info has no source for them: the tree as
 	# Creality published it (with the GPU's kernel driver, dual MIT/GPL), our
@@ -103,6 +106,17 @@ else
 	Both as Creality's Sonic Pad SDK has them (github.com/CrealityTech/
 	sonic_pad_os at 7f37a7f).
 	EOF
+else
+	# RikuGame: the ARC-S's boot loader is built outside Buildroot (make
+	# arcs-bootloader) and committed: U-Boot's tarball, with ROCKNIX's patches
+	# and ours, its config, and how it's built. Rockchip's BL31 and DDR init
+	# are prebuilt, from rkbin at the commit the script pins
+	UBOOT_VERSION=$(sed -n 's/^UBOOT_VERSION=//p' /src/scripts/build-arcs-bootloader.sh)
+	BOOT=$SOURCES/u-boot-arcs
+	mkdir -p "$BOOT/plastron"
+	cp "/work/dl/u-boot-$UBOOT_VERSION.tar.gz" "$BOOT/"
+	cp -R /src/buildroot/board/arcs/u-boot/. "$BOOT/plastron/"
+	cp /src/scripts/build-arcs-bootloader.sh "$BOOT/plastron/"
 fi
 # Copied from a working tree on a Mac, so Finder's files come too
 find "$SOURCES" -name .DS_Store -delete

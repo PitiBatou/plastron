@@ -208,6 +208,27 @@ third-party:
 	docker run --rm -v $(VOLUME):/work -v $(CURDIR):/src:ro $(IMAGE) python3 /src/scripts/third-party.py \
 		/work/release-output-brick/legal-info/manifest.csv brick > buildroot/board/brick/third-party-packages.md
 
+# RikuGame: the ARC-S's, from its release build (make release-arcs)
+.PHONY: third-party-arcs release-arcs
+third-party-arcs:
+	docker run --rm -v $(VOLUME):/work -v $(CURDIR):/src:ro $(IMAGE) python3 /src/scripts/third-party.py \
+		/work/release-output-arcs/legal-info/manifest.csv arcs > buildroot/board/arcs/third-party-packages.md
+
+# RikuGame: the ARC-S's release on its own, RikuGame-v<version>-arcs.img.xz and
+# its sources tar, with SHA256SUMS, in out/release-arcs
+release-arcs: builder volume
+	@[ -n "$(VERSION)" ] || { echo "no VERSION in $(TORTOS_SRC)/Makefile" >&2; exit 1; }
+	docker run --rm -v $(VOLUME):/work --user root $(IMAGE) rm -rf /work/release
+	mkdir -p out
+	$(DOCKER_RUN) sh /src/scripts/release.sh $(VERSION) arcs > out/release-arcs.log 2>&1 || \
+		{ tail -30 out/release-arcs.log; exit 1; }
+	docker run --rm -v $(VOLUME):/work $(IMAGE) sh -c 'cd /work/release && sha256sum *.img.xz *.tar > SHA256SUMS && cat SHA256SUMS'
+	rm -rf out/release-arcs
+	mkdir -p out/release-arcs
+	docker run --rm -v $(VOLUME):/work -v $(CURDIR)/out:/out --user root $(IMAGE) \
+		sh -c 'cp /work/release/* /out/release-arcs/ && chown -R $(shell id -u):$(shell id -g) /out/release-arcs'
+	@ls -l out/release-arcs
+
 release-pixel2:
 	$(DOCKER_RUN) sh /src/scripts/release.sh $(VERSION) pixel2 > out/release-pixel2.log 2>&1 || \
 		{ tail -30 out/release-pixel2.log; exit 1; }

@@ -12,6 +12,7 @@ import csv
 import sys
 
 NAMES = {"pixel2": "GKD Pixel 2", "brick": "TrimUI Brick"}
+NAMES["arcs"] = "Anbernic RG ARC-S"  # RikuGame
 
 # Where the packages built from local folders come from, by their site
 LOCAL = {

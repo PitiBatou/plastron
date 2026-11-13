@@ -1,9 +1,16 @@
 #!/bin/sh
 # local/authorized_keys goes in when present; the developer key is gitignored.
+# A release build (PLASTRON_RELEASE=1, set by scripts/release.sh) takes it out
+# instead, as on the Pixel 2: with no key nobody can log in, so dropbear isn't
+# started either, and batlog, a battery log for development, is left out.
 set -eu
 KEYS=$BR2_EXTERNAL_PX2_PATH/../local/authorized_keys
 
-if [ -f "$KEYS" ]; then
+if [ "${PLASTRON_RELEASE:-0}" = 1 ]; then
+	rm -rf "$TARGET_DIR/root/.ssh"
+	rm -f "$TARGET_DIR/etc/init.d/S50dropbear" \
+		"$TARGET_DIR/etc/init.d/S50batlog" "$TARGET_DIR/usr/sbin/batlog"
+elif [ -f "$KEYS" ]; then
 	install -d -m 700 "$TARGET_DIR/root/.ssh"
 	install -m 600 "$KEYS" "$TARGET_DIR/root/.ssh/authorized_keys"
 fi
@@ -61,9 +68,9 @@ fi
 
 # The licenses, on the card where a player can find them, as on the Pixel 2:
 # a Licenses folder beside TortOS's, which the first boot and every TortOS
-# update copy onto the card with it. plastron's notice, Diatom's and TortOS's;
-# the ARC-S has no package list of its own yet (the Pixel 2's
-# third-party-packages.md)
+# update copy onto the card with it. plastron's notice, Diatom's and TortOS's,
+# and the image's package list (third-party-packages.md, made by make
+# third-party-arcs from a release build)
 SEED_CARD=$TARGET_DIR/usr/share/tortos/card
 if [ -d "$SEED_CARD" ]; then
 	# The overlays, a folder beside TortOS's like Licenses, so the same copy
@@ -73,6 +80,8 @@ if [ -d "$SEED_CARD" ]; then
 	L=$SEED_CARD/Licenses
 	mkdir -p "$L"
 	cp "$BR2_EXTERNAL_PX2_PATH/../THIRD-PARTY.md" "$L/plastron.md"
+	P=$BR2_EXTERNAL_PX2_PATH/board/arcs/third-party-packages.md
+	[ -f "$P" ] && cp "$P" "$L/plastron-packages.md"
 	[ -f /diatom/THIRD-PARTY.md ] && cp /diatom/THIRD-PARTY.md "$L/Diatom.md"
 	[ -f "$SEED_CARD/TortOS/THIRD-PARTY-LICENSES.md" ] && cp "$SEED_CARD/TortOS/THIRD-PARTY-LICENSES.md" "$L/TortOS.md"
 	# Realtek's license for the Wi-Fi firmware the kernel carries, whose
