@@ -5,13 +5,14 @@
 # undone. scripts/deploy-arcs-boot-check.sh tests it on the host.
 #
 #   arcs-boot-swap.sh prepare MNT PART DTB NEED_KB
-#       the boot partition PART mounted read-write at MNT, Image and
+#       the boot partition PART mounted read-write at MNT, Image.lz4 and
 #       device_trees/DTB found there, earlier .new files removed, NEED_KB
 #       free (the .prev files removed for room if they must be)
-#   (then the deploy script writes Image.new and device_trees/DTB.new)
+#   (then the deploy script writes Image.lz4.new and device_trees/DTB.new)
 #   arcs-boot-swap.sh commit MNT DTB IMAGE_SHA256 DTB_SHA256
-#       the .new files checked; then Image -> Image.prev, Image.new ->
-#       Image, the same for the DTB, each step undone, last first, if a
+#       the .new files checked; then Image.lz4 -> Image.lz4.prev,
+#       Image.lz4.new -> Image.lz4, the same for the DTB, each step undone,
+#       last first, if a
 #       later one fails; synced and unmounted. A dropped SSH connection
 #       doesn't stop it halfway (HUP ignored).
 #   arcs-boot-swap.sh abort MNT DTB
@@ -19,8 +20,8 @@
 #   arcs-boot-swap.sh status MNT DTB
 #       what is on the partition, for a look after a lost connection
 #
-# Power lost during commit's four renames can leave Image or the DTB
-# missing: the card then needs a reader, to rename Image.prev (or the
+# Power lost during commit's four renames can leave Image.lz4 or the DTB
+# missing: the card then needs a reader, to rename Image.lz4.prev (or the
 # DTB's .prev) back. Anywhere else, the live files are as they were.
 set -u
 MOUNTS=${MOUNTS:-/proc/mounts}
@@ -35,12 +36,12 @@ prepare() {
 	fi
 	grep -q "^$part $mnt " "$MOUNTS" || { say "$mnt isn't $part"; return 1; }
 	mount -o remount,rw "$mnt" || { say "$mnt would not remount read-write"; return 1; }
-	[ -s "$mnt/Image" ] || { say "no Image on $part: not the boot partition, or it needs a look"; return 1; }
+	[ -s "$mnt/Image.lz4" ] || { say "no Image.lz4 on $part: not the boot partition, or it needs a look"; return 1; }
 	[ -s "$mnt/device_trees/$dtb" ] || { say "no device_trees/$dtb on $part"; return 1; }
-	rm -f "$mnt/Image.new" "$mnt/device_trees/$dtb.new"
+	rm -f "$mnt/Image.lz4.new" "$mnt/device_trees/$dtb.new"
 	if [ "$(free_kb "$mnt")" -lt "$need" ]; then
 		say "room for the new files made by removing the .prev ones"
-		rm -f "$mnt/Image.prev" "$mnt/device_trees/$dtb.prev"
+		rm -f "$mnt/Image.lz4.prev" "$mnt/device_trees/$dtb.prev"
 	fi
 	[ "$(free_kb "$mnt")" -ge "$need" ] || { say "$need KB needed, $(free_kb "$mnt") KB free"; return 1; }
 }
@@ -52,7 +53,7 @@ free_kb() {
 commit() {
 	mnt=$1 dtb=$2 isum=$3 dsum=$4
 	trap '' HUP
-	i=$mnt/Image d=$mnt/device_trees/$dtb
+	i=$mnt/Image.lz4 d=$mnt/device_trees/$dtb
 	if ! printf '%s  %s\n%s  %s\n' "$isum" "$i.new" "$dsum" "$d.new" | sha256sum -c > /dev/null 2>&1; then
 		say "the new files didn't arrive whole: nothing changed"
 		abort "$mnt" "$dtb"
@@ -82,7 +83,7 @@ commit() {
 }
 
 abort() {
-	rm -f "$1/Image.new" "$1/device_trees/$2.new"
+	rm -f "$1/Image.lz4.new" "$1/device_trees/$2.new"
 	sync
 	umount "$1" 2> /dev/null
 	return 0
@@ -91,7 +92,7 @@ abort() {
 status() {
 	grep -q " $1 " "$MOUNTS" || mount -t vfat -o ro /dev/mmcblk1p1 "$1" || return 1
 	ls -l "$1" "$1/device_trees"
-	sha256sum "$1/Image" "$1/device_trees/$2" 2> /dev/null
+	sha256sum "$1/Image.lz4" "$1/device_trees/$2" 2> /dev/null
 }
 
 cmd=${1:-}

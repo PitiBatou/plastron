@@ -34,17 +34,17 @@ else
 	# The build output is in the Docker volume: copy the two files out
 	OUT=out/arcs-boot
 	mkdir -p "$OUT"
-	rm -f "$OUT/Image" "$OUT/$DTB"
+	rm -f "$OUT/Image.lz4" "$OUT/$DTB"
 	docker run --rm -v "$VOLUME":/work:ro -v "$PWD/$OUT":/out --user root "$IMAGE" \
-		sh -c "cp /work/output-arcs/images/Image /work/output-arcs/images/$DTB /out/ &&
-			chown $(id -u):$(id -g) /out/Image /out/$DTB"
+		sh -c "cp /work/output-arcs/images/Image.lz4 /work/output-arcs/images/$DTB /out/ &&
+			chown $(id -u):$(id -g) /out/Image.lz4 /out/$DTB"
 fi
-[ -s "$OUT/Image" ] || die "no $OUT/Image: build first (make arcs)"
+[ -s "$OUT/Image.lz4" ] || die "no $OUT/Image.lz4: build first (make arcs)"
 [ -s "$OUT/$DTB" ] || die "no $OUT/$DTB: build first (make arcs)"
-isum=$(sha256sum < "$OUT/Image" | cut -d' ' -f1)
+isum=$(sha256sum < "$OUT/Image.lz4" | cut -d' ' -f1)
 dsum=$(sha256sum < "$OUT/$DTB" | cut -d' ' -f1)
-need=$(( ($(wc -c < "$OUT/Image") + $(wc -c < "$OUT/$DTB")) / 1024 + 1024 ))
-echo "Image $isum"
+need=$(( ($(wc -c < "$OUT/Image.lz4") + $(wc -c < "$OUT/$DTB")) / 1024 + 1024 ))
+echo "Image.lz4 $isum"
 echo "$DTB $dsum"
 
 ssh "$HOST" "cat > $SWAP" < scripts/arcs-boot-swap.sh || die "couldn't reach $HOST: nothing changed"
@@ -55,7 +55,7 @@ abort() {
 		echo "deploy-arcs-boot: couldn't remove the .new files; the live ones are untouched" >&2
 	die "$1: nothing changed"
 }
-ssh "$HOST" "cat > $MNT/Image.new" < "$OUT/Image" || abort "Image didn't arrive"
+ssh "$HOST" "cat > $MNT/Image.lz4.new" < "$OUT/Image.lz4" || abort "Image.lz4 didn't arrive"
 ssh "$HOST" "cat > $MNT/device_trees/$DTB.new" < "$OUT/$DTB" || abort "the DTB didn't arrive"
 if ! ssh "$HOST" "sh $SWAP commit $MNT $DTB $isum $dsum"; then
 	echo "deploy-arcs-boot: not deployed. If the connection dropped rather than the device saying" >&2

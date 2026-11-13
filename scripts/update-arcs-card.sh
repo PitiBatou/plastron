@@ -35,8 +35,8 @@ arcs_card_check "$CARD"
 mkdir -p "$OUT"
 docker run --rm -v "$VOLUME":/work:ro -v "$PWD/$OUT":/out --user root "$IMAGE" \
 	sh -c "cd /work/output-arcs/images &&
-		cp Image $DTB extlinux.conf rootfs.squashfs /out/ &&
-		chown $(id -u):$(id -g) /out/Image /out/$DTB /out/extlinux.conf /out/rootfs.squashfs"
+		cp Image.lz4 $DTB extlinux.conf rootfs.squashfs /out/ &&
+		chown $(id -u):$(id -g) /out/Image.lz4 /out/$DTB /out/extlinux.conf /out/rootfs.squashfs"
 
 root_size=$(stat -c %s "$OUT/rootfs.squashfs")
 p2_size=$(lsblk -bdno SIZE "$P2")
@@ -46,7 +46,7 @@ p2_size=$(lsblk -bdno SIZE "$P2")
 echo "Card: $CARD, $(lsblk -dno MODEL,SIZE "$CARD" | tr -s ' ')"
 lsblk -o NAME,SIZE,LABEL,PARTUUID "$CARD"
 echo
-echo "Will write rootfs.squashfs ($root_size bytes) over $P2, and Image, $DTB"
+echo "Will write rootfs.squashfs ($root_size bytes) over $P2, and Image.lz4, $DTB"
 echo "and extlinux.conf onto $P1. Nothing else changes."
 printf 'Type yes to go on: '
 read -r answer
@@ -65,17 +65,19 @@ echo "rootfs: OK"
 mnt=$(mktemp -d)
 sudo mount -t vfat "$P1" "$mnt"
 trap 'sudo umount "$mnt" 2>/dev/null; rmdir "$mnt"' EXIT
-sudo cp "$OUT/Image" "$mnt/Image"
+sudo cp "$OUT/Image.lz4" "$mnt/Image.lz4"
 sudo cp "$OUT/$DTB" "$mnt/device_trees/$DTB"
 sudo cp "$OUT/extlinux.conf" "$mnt/extlinux/extlinux.conf"
 sync
 # Reads from the card, not the cache the copies just filled
 sudo sh -c 'echo 3 > /proc/sys/vm/drop_caches'
-for f in Image "device_trees/$DTB" extlinux/extlinux.conf; do
+for f in Image.lz4 "device_trees/$DTB" extlinux/extlinux.conf; do
 	[ "$(sha256sum < "$OUT/${f##*/}")" = "$(sudo sha256sum < "$mnt/$f")" ] ||
 		die "$f on $P1 doesn't match the build's"
 	echo "$f: OK"
 done
+# The uncompressed kernel cards had before Image.lz4: nothing boots it now
+sudo rm -f "$mnt/Image" "$mnt/Image.prev"
 sudo umount "$mnt"
 rmdir "$mnt"
 trap - EXIT

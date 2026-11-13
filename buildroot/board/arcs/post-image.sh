@@ -15,6 +15,10 @@ dd if=/dev/zero of="$BINARIES_DIR/state.ext4" bs=1M count=0 seek=16 2> /dev/null
 E2FSPROGS_FAKE_TIME=${SOURCE_DATE_EPOCH:-0} "$HOST_DIR/sbin/mkfs.ext4" -q -F -L plastron-state \
 	-O ^64bit,^orphan_file -U 6a1e7a5c-0a2c-4b6e-9a3c-617263737374 \
 	-E hash_seed=6a1e7a5c-0a2c-4b6e-9a3c-617263737374 "$BINARIES_DIR/state.ext4"
+# The kernel the boot partition carries, LZ4-compressed: 19 MB down to 10, read
+# at 12 MB/s, and U-Boot unpacks it in tens of milliseconds (u-boot/patches,
+# 0010). host-lz4 is built for the squashfs root.
+"$HOST_DIR/bin/lz4" -9 -q -f "$BINARIES_DIR/Image" "$BINARIES_DIR/Image.lz4"
 support/scripts/genimage.sh -c "$BOARD_DIR/genimage.cfg"
 
 dd if="$BINARIES_DIR/sdcard.img" of="$BINARIES_DIR/arcs-bootloader.bin" \

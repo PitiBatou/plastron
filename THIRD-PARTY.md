@@ -243,10 +243,13 @@ Diatom's.
                    scripts/kernel-config.sh starts from.
 
   buildroot/board/arcs/bootloader/
-                   ROCKNIX 20260901's released RK3566 bootloader,
-                   unchanged: U-Boot (GPL-2.0+) built with ROCKNIX's
-                   patches, and Rockchip's prebuilt BL31 and DDR init from
-                   rkbin, redistributed under Rockchip's terms.
+                   The ARC-S's bootloader, made by make arcs-bootloader:
+                   U-Boot v2026.01 (GPL-2.0+) built from source with
+                   ROCKNIX's patches and plastron's LZ4 decoder patch from
+                   the TrimUI Brick (board/arcs/u-boot/patches), and
+                   Rockchip's prebuilt BL31 and DDR init from rkbin, the
+                   commit scripts/build-arcs-bootloader.sh pins,
+                   redistributed unmodified under Rockchip's terms.
 
   buildroot/package/splash/frames.bin
                    TortOS's boot animation, from TortOS. GPL-3.0-or-later.
