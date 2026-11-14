@@ -41,6 +41,10 @@ doesn't run it, as it builds in Docker.
   and our delta (`linux-arcs.config`) make `linux.config` through
   `scripts/kernel-config.sh`. The kernel boots LZ4-compressed
   (`Image.lz4`, made by `post-image.sh`).
+- **CPU cooling in stages:** `5-arcs-thermal-staged-cooling.patch` adds
+  trips at 80 and 85 C to the ARC-S board file and gives each trip from
+  70 C up its own range of CPU frequencies, so the CPU slows in steps
+  before the SoC's 95 C reset. The GPU keeps the base tree's cooling.
 - **Bootloader:** U-Boot and TF-A built from source as ROCKNIX builds them,
   Rockchip's DDR and miniloader blobs from rkbin pinned by SHA-256
   (`scripts/build-arcs-bootloader.sh`, `board/arcs/u-boot/`). U-Boot

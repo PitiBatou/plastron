@@ -48,6 +48,15 @@ each choice. RIKUGAME.md maps where we differ from upstream; RECORDS.md
 
 - **External controllers (OTG host) built in** 2026-11-07: +610 KB, +640 KB
   RAM, +54 ms boot.
+- **CPU cooling in stages** 2026-11-15: under four busy cores the SoC gains
+  about 5 C a second (52 to 89 C in 7 s) and twice reached the 95 C reset.
+  The base tree maps cooling to its 70 C trip only; step_wise, polling every
+  100 ms, steps back on any dip of the sensor's ~0.55 C readings, so the cap
+  wandered near 1.4-1.6 GHz while the heat climbed. The tree has no
+  dynamic-power-coefficient, so power_allocator would need invented numbers.
+  Ranges per trip (70 C: 1.8-1.416 GHz, 75 C: 1.416-1.104, 80 C:
+  1.104-0.816, 85 C: 0.816 down) hold three minutes of the same load at
+  73-77 C and 1.104-1.416 GHz.
 
 ## Power
 

@@ -1,0 +1,70 @@
+plastron: the RG ARC-S CPU cooled in stages, from 70 to 85 C, so a
+noisy reading no longer lets step_wise undo the throttling (the base
+tree maps only its 70 C trip) before the 95 C hardware reset.
+
+--- a/arch/arm64/boot/dts/rockchip/rk3566-anbernic-rg-arc-s.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3566-anbernic-rg-arc-s.dts
+@@ -5,6 +5,7 @@
+ #include <dt-bindings/gpio/gpio.h>
+ #include <dt-bindings/input/linux-event-codes.h>
+ #include <dt-bindings/pinctrl/rockchip.h>
++#include <dt-bindings/thermal/thermal.h>
+ #include "rk3566-anbernic-rg-arc.dtsi"
+ 
+ / {
+@@ -17,3 +18,55 @@
+ 		mmc3 = &sdmmc2;
+ 	};
+ };
++
++/*
++ * plastron: the CPU's cooling in stages. Under load the SoC gains about
++ * 5 C a second, and the base tree's single map at 70 C lets step_wise
++ * step back up whenever a reading dips, so the CPU stayed near 1.6 GHz
++ * past 90 C and reached the 95 C hardware reset. Each trip here holds
++ * the CPU at or below its range's top frequency; step_wise moves only
++ * within the range. Cooling states: 0 1992 MHz, 1 1800, 2 1608, 3 1416,
++ * 4 1104, 5 816, 6 600, 7 408.
++ */
++&cpu_thermal {
++	trips {
++		cpu_alert2: cpu_alert2 {
++			temperature = <80000>;
++			hysteresis = <2000>;
++			type = "passive";
++		};
++
++		cpu_alert3: cpu_alert3 {
++			temperature = <85000>;
++			hysteresis = <2000>;
++			type = "passive";
++		};
++	};
++
++	cooling-maps {
++		map0 {
++			trip = <&cpu_alert0>;
++			cooling-device =
++				<&cpu0 1 3>, <&cpu1 1 3>, <&cpu2 1 3>, <&cpu3 1 3>;
++		};
++
++		map1 {
++			trip = <&cpu_alert1>;
++			cooling-device =
++				<&cpu0 3 4>, <&cpu1 3 4>, <&cpu2 3 4>, <&cpu3 3 4>;
++		};
++
++		map2 {
++			trip = <&cpu_alert2>;
++			cooling-device =
++				<&cpu0 4 5>, <&cpu1 4 5>, <&cpu2 4 5>, <&cpu3 4 5>;
++		};
++
++		map3 {
++			trip = <&cpu_alert3>;
++			cooling-device =
++				<&cpu0 5 THERMAL_NO_LIMIT>, <&cpu1 5 THERMAL_NO_LIMIT>,
++				<&cpu2 5 THERMAL_NO_LIMIT>, <&cpu3 5 THERMAL_NO_LIMIT>;
++		};
++	};
++};
