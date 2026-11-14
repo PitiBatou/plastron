@@ -1,3 +1,5 @@
+> **RikuGame's fork.** This is the `plastron` of [RikuGame](https://github.com/PitiBatou/RikuGame), a port of TortOS, diatom and plastron to the Anbernic RG ARC-S. The work is on the `arc-s` branch; what it changes is in [RIKUGAME.md](RIKUGAME.md). Everything below is Eric Reinsmidt's upstream README, unchanged: for plastron itself, see [ericreinsmidt/plastron](https://github.com/ericreinsmidt/plastron).
+
 <p align="center">
   <img src="docs/plastron-card.png" alt="plastron: a minimal Linux for handhelds" width="100%">
 </p>
