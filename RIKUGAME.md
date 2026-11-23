@@ -151,7 +151,7 @@ the repos) turns other single-pass RetroArch shaders into files for a card's
 | `scripts/third-party.py` | the device's name |
 | `scripts/make-splash-frames.py`, `package/splash` | `--arcs`: the splash on the ARC-S's panel, turned, and on HDMI |
 | `package/tortos` | `BR2_PACKAGE_TORTOS_DEVICE`, the `arcs` device, its commit for About, no updater, Bluetooth |
-| `package/diatom` | `port/arcs.c` with the Pixel 2's libraries |
+| `package/diatom` | `port/arcs.c` with the Pixel 2's libraries, and SDL2_ttf for its performance overlay |
 | `package/mesa3d-px2` | built for the ARC-S too |
 | `package/jackswitch` | the ARC-S's speaker switch: its amplifier hangs off the headphone outputs |
 | `Config.in`, `external.mk` | the ARC-S's packages; its Wi-Fi firmware and the regulatory database |

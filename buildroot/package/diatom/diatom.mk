@@ -16,6 +16,10 @@ DIATOM_DEPENDENCIES = sdl2 zlib host-pkgconf
 else
 DIATOM_DEPENDENCIES = sdl2 zlib mesa3d-px2 libdrm host-pkgconf
 endif
+# RikuGame: the ARC-S's performance overlay draws its text with SDL_ttf
+ifeq ($(DIATOM_PORT),arcs)
+DIATOM_DEPENDENCIES += sdl2_ttf
+endif
 DIATOM_LICENSE = MPL-2.0
 DIATOM_LICENSE_FILES = LICENSE
 # Its source is public (github.com/ericreinsmidt/diatom), so legal-info names
