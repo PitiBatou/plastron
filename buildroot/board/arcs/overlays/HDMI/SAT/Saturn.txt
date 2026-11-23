@@ -1,0 +1,4 @@
+rect=272 24 1376 1031
+source=Watomsk/Overlays, Saturn-1080p.zip: Saturn.png (1080p)
+url=https://github.com/Watomsk/Overlays
+license=none stated; shipped with credit
