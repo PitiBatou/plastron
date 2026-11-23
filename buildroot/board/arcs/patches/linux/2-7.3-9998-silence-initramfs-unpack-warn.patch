@@ -1,0 +1,16 @@
+plastron: rebased for kernel.org 7.3.5 so it applies with Buildroot's -F0.
+Upstream file:
+ROCKNIX projects/ROCKNIX/packages/linux/patches/7.3/9998-silence-initramfs-unpack-warn.patch
+
+diff -rupbN linux.orig/init/initramfs.c linux/init/initramfs.c
+--- linux.orig/init/initramfs.c
++++ linux/init/initramfs.c
+@@ -737,7 +737,7 @@ static void __init unpack_initramfs(async_cookie_t cookie)
+ #ifdef CONFIG_BLK_DEV_RAM
+ 		populate_initrd_image(err);
+ #else
+-		printk(KERN_EMERG "Initramfs unpacking failed: %s\n", err);
++		printk(KERN_DEBUG "Initramfs unpacking failed: %s\n", err);
+ #endif
+ 	}
+ }

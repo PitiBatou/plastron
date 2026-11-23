@@ -36,7 +36,7 @@ the boot loader and the closed parts.
 | libpthread-stubs | 0.5 | MIT | http://xcb.freedesktop.org/dist |
 | libxcrypt | 4.5.2 | LGPL-2.1+ | https://github.com/besser82/libxcrypt/releases/download/v4.5.2 |
 | libzlib | 1.3.2 | Zlib | https://www.zlib.net |
-| linux | 7.0.2 | GPL-2.0 | https://cdn.kernel.org/pub/linux/kernel/v7.x |
+| linux | 7.3.5 | GPL-2.0 | https://cdn.kernel.org/pub/linux/kernel/v7.x |
 | linux-firmware | 20251011 | Proprietary | https://cdn.kernel.org/pub/linux/kernel/firmware |
 | linux-headers | 6.19.14 | GPL-2.0 | https://cdn.kernel.org/pub/linux/kernel/v6.x |
 | mesa3d-px2 | 25.0.7 | MIT, SGI, Khronos | https://archive.mesa3d.org |

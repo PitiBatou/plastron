@@ -36,7 +36,7 @@ doesn't run it, as it builds in Docker.
 
 ## The board
 
-- **Kernel:** kernel.org 7.0.2 with ROCKNIX's RK3566 patches
+- **Kernel:** kernel.org 7.3.5 with ROCKNIX's RK3566 patches
   (`board/arcs/patches/linux`). ROCKNIX's config (`linux.config.rocknix`)
   and our delta (`linux-arcs.config`) make `linux.config` through
   `scripts/kernel-config.sh`. The kernel boots LZ4-compressed

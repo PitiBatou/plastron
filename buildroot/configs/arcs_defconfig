@@ -23,11 +23,11 @@ BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_PX2_PATH)/board/arcs/rootfs-overlay"
 BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_PX2_PATH)/board/arcs/post-build.sh"
 BR2_ROOTFS_POST_IMAGE_SCRIPT="$(BR2_EXTERNAL_PX2_PATH)/board/arcs/post-image.sh"
 
-# Kernel: kernel.org 7.0.2, the version ROCKNIX 20260901 builds for the
-# RK3566, with their patches and config, and mainline's ARC-S device tree
+# Kernel: kernel.org 7.3.5, the version ROCKNIX builds for the RK3566 since
+# 10f56a0b, with their patches and config, and mainline's ARC-S device tree
 BR2_LINUX_KERNEL=y
 BR2_LINUX_KERNEL_CUSTOM_VERSION=y
-BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE="7.0.2"
+BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE="7.3.5"
 BR2_LINUX_KERNEL_PATCH="$(BR2_EXTERNAL_PX2_PATH)/board/arcs/patches/linux"
 BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
 BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="$(BR2_EXTERNAL_PX2_PATH)/board/arcs/linux.config"

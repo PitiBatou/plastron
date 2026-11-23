@@ -8,7 +8,7 @@
 #
 # RikuGame: another board by name, its board/<board>/ and linux-<board>.config:
 #
-#   sh /src/scripts/kernel-config.sh /work/output-arcs/build/linux-7.0.2 arcs
+#   sh /src/scripts/kernel-config.sh /work/output-arcs/build/linux-7.3.5 arcs
 set -eu
 
 TREE=$1

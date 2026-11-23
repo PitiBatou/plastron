@@ -88,20 +88,20 @@ Diatom's.
 
 ## Anbernic RG ARC-S
 
-- **Linux** 7.0.2 (GPL-2.0), https://kernel.org, the version ROCKNIX
-  20260901 builds for the RK3566, with patches from **ROCKNIX**
+- **Linux** 7.3.5 (GPL-2.0), https://kernel.org, the version ROCKNIX
+  builds for the RK3566 since 10f56a0b, with patches from **ROCKNIX**
   (https://rocknix.org) and its contributors
-  (`buildroot/board/arcs/patches/linux`): 21 from ROCKNIX's tree (its
-  `packages/linux/patches/mainline` and `7.0` and
-  `devices/RK3566/patches/linux`), each with its author's headers as
-  ROCKNIX has them, by Chris Morgan, sydarn, spycat88, Paul Reioux,
-  brooksytech, ab0tj, Sparticuz, Danil Zagoskin and Finley Xiao of
-  Rockchip; three carry no author in ROCKNIX's tree either. Seven are
-  changed, and their headers say how: six rebased so they apply without
-  fuzz (Buildroot applies with none; the patched source is identical) and
-  one with a smaller memory reserve. Then ROCKNIX's joypad driver,
-  `rocknix-joypad` (GPL-2.0-or-later, https://github.com/ROCKNIX/rocknix-joypad
-  at 3bc3ef6), as the Pixel 2 carries it, and one patch of plastron's.
+  (`buildroot/board/arcs/patches/linux`): 20 from ROCKNIX's tree (its
+  `packages/linux/patches/mainline` and `devices/RK3566/patches/linux` at
+  20260901, `packages/linux/patches/7.3` at 10f56a0b), each with its
+  author's headers as ROCKNIX has them, by Chris Morgan, sydarn, spycat88,
+  Paul Reioux, brooksytech, ab0tj, Sparticuz and Danil Zagoskin; three
+  carry no author in ROCKNIX's tree either. Seven are changed, and their
+  headers say how: six rebased so they apply without fuzz (Buildroot
+  applies with none; the patched source is identical) and one with a
+  smaller memory reserve. Then ROCKNIX's joypad driver, `rocknix-joypad`
+  (GPL-2.0-or-later, https://github.com/ROCKNIX/rocknix-joypad at
+  3bc3ef6), as the Pixel 2 carries it, and two patches of plastron's.
 - **The device tree**: mainline Linux's `rk3566-anbernic-rg-arc-s.dts`,
   `rk3566-anbernic-rg-arc.dtsi` and `rk3566-anbernic-rgxx3.dtsi`
   (GPL-2.0-or-later or MIT), by Chris Morgan and others, as ROCKNIX's

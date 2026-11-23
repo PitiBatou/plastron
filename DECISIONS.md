@@ -46,6 +46,14 @@ each choice. RIKUGAME.md maps where we differ from upstream; RECORDS.md
 
 ## Kernel
 
+- **kernel.org 7.3.5** 2026-11-23, ROCKNIX's RK3566 kernel since 10f56a0b,
+  with its config. The RK3568 OTP patches are in mainline. 7.1.2's rtw88
+  dropped the RTL8821CS's Wi-Fi link about every 27 s, and moving QoS null
+  frames back to the data path kept it up; 7.3.5's rtw88 still sends them
+  down the management path, unpatched, and held the link: 60 pings of 60
+  over five minutes, one access point, nothing in the log. The patched
+  build held too, with a Bluetooth headset and a pad on at once, and was
+  dropped for the smaller divergence.
 - **External controllers (OTG host) built in** 2026-11-07: +610 KB, +640 KB
   RAM, +54 ms boot.
 - **CPU cooling in stages** 2026-11-15: under four busy cores the SoC gains
