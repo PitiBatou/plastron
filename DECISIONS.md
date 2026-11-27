@@ -66,6 +66,48 @@ each choice. RIKUGAME.md maps where we differ from upstream; RECORDS.md
   1.104-0.816, 85 C: 0.816 down) hold three minutes of the same load at
   73-77 C and 1.104-1.416 GHz.
 
+## Boot
+
+Power-on to the shelf went from 7.95 s to about 6.0-6.1 s (2026-11-14),
+one change per test card, each timed over cold boots.
+
+- **An LZ4 kernel, unpacked by the Brick's U-Boot LZ4 patch (0010):**
+  before the kernel 3.08 s, then 2.75 s with LZ4 alone, then 2.43 s with
+  the patch, three cold boots each (2026-11-13).
+- **RCU grace periods stay expedited after boot (S02rcu):** TortOS's
+  controller setup to its first frame 240 ms, then 130 ms (2026-11-13).
+- **The kernel trimmed** (IPv6, full kallsyms, 32-bit support, unused
+  drivers): Image 19.06 MB to 17.25 MB, Image.lz4 9.97 MB to 8.82 MB,
+  before the kernel 2.43 s to 2.33 s (2026-11-14). The VT and fbcon (the
+  arcs-verbose console) and -Os are trade-offs, not tried.
+- **U-Boot's time,** by `make arcs-bootloader-diag` (2026-11-14): 0.39 s
+  before its clock, 0.285 s device scan, 0.405 s more before relocation
+  with the data cache off, 0.279 s bootflow scan to extlinux, 0.738 s to
+  read the kernel (11.9 MB/s). The 0.405 s stays unexplained: marks inside
+  board_init_f don't boot. A faster read needs UHS in U-Boot's dw_mmc
+  (1.8 V, tuning): parked.
+- **Not taken:** a direct `sysboot` command, 0.01 s (the scan's time is the
+  card's reads, not the search); SDL's shaders on first use (the Brick's
+  patch), video setup 82-85 ms against 86-87, as Mesa's shader cache on the
+  card already covers it; a squashfs sort list, 20-30 ms on the Brick.
+
+## Looks
+
+- **Modern is Hyllian's ddt:** 4.9 ms a frame at 720p and 10.2 ms at
+  1080p. xBRZ freescale took 7.3 and 15.6 ms, OmniScale 24 ms at 720p
+  (panel only), MMPX 530 ms on the Mali (2026-11-07).
+- **No Hyllian CRT:** crt-hyllian and crt-hyllian-curvature don't compile
+  as GLSL ES 1.00 (array constructors), crt-hyllian-3d takes 24 ms at
+  720p, and his newer CRTs are slang-only and multi-pass, which diatom
+  doesn't run. crt-hyllian-fast (4.5 ms at 720p, 9.4 at 1080p) and
+  crt-nobody (8.2, 17.8) were tried on the device, not shipped.
+
+## HDMI overlays
+
+- **Watomsk's 1920x1080 set, for 720p too,** scaled by 2/3: smooth art
+  scales, and grids come from the shader. His 1334x750 set isn't used.
+- **Black variants only,** for OLED TVs.
+
 ## Power
 
 - **ondemand after the splash:** Dragon Ball: Advanced Adventure drew 668 mA
@@ -78,6 +120,8 @@ each choice. RIKUGAME.md maps where we differ from upstream; RECORDS.md
 - **The gadget follows the cable's power:** the PHY powered off a few seconds
   after a boot with no cable, and a computer plugged in later got "device
   descriptor read/64, error -110" (2026-11-02).
+- **USB storage stays off:** the ARC-S has two SD slots, and USB storage is
+  for the Brick.
 
 ## Sound
 
@@ -85,9 +129,6 @@ each choice. RIKUGAME.md maps where we differ from upstream; RECORDS.md
   clashed with alsa.conf's own hdmi alias and alsa-lib dropped the whole
   configuration (2026-11-01).
 - **USB DAC as card 2** (2026-11-07), as on the Pixel 2.
-
-- **USB storage stays off:** the ARC-S has two SD slots, and USB storage is
-  for the Brick.
 
 ## Library merge (card2-libmerge)
 
