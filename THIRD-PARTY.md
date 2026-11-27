@@ -24,8 +24,9 @@ Diatom's.
   they come from: `buildroot/board/px2/third-party-packages.md` for the GKD
   Pixel 2 and `buildroot/board/brick/third-party-packages.md` for the TrimUI
   Brick, made from Buildroot's own manifest of a release build
-  (`scripts/third-party.py`). The Anbernic RG ARC-S has no such list yet:
-  it has had no release build. Among them: glibc, BusyBox, SDL2 with
+  (`scripts/third-party.py`); `buildroot/board/arcs/third-party-packages.md`
+  for the Anbernic RG ARC-S (`make third-party-arcs`). Among them: glibc,
+  BusyBox, SDL2 with
   SDL2_image and SDL2_ttf, FFmpeg, ALSA, curl, OpenSSL, SQLite, zlib, libpng,
   exfatprogs, wpa_supplicant, and on the Brick and the RG ARC-S BlueZ and
   bluez-alsa; on the RG ARC-S also dosfstools' fsck.fat (GPL-3.0+), for a
@@ -114,7 +115,9 @@ Diatom's.
   builds its RK3566 one: **U-Boot** v2026.01 (GPL-2.0-or-later),
   https://u-boot.org, with ROCKNIX's three patches
   (`buildroot/board/arcs/u-boot/patches`; one by Chris Morgan, two carrying no
-  author in ROCKNIX's tree), `buildroot/board/arcs/u-boot/arcs.config`, and
+  author in ROCKNIX's tree) and plastron's LZ4 decoder patch from the TrimUI
+  Brick (`0010-lz4-decoder-at-speed.patch`),
+  `buildroot/board/arcs/u-boot/arcs.config`, and
   `sources/`, U-Boot's `rk3566-anbernic-rg353p-u-boot.dtsi` adapted to the ARC-S,
   same license; and from **Rockchip's rkbin** (Rockchip's binary license,
   https://github.com/rockchip-linux/rkbin) the BL31 (`rk3568_bl31_v1.45.elf`) and
