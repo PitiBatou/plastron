@@ -8,13 +8,22 @@
 # are for new cards only.
 #
 #   sh scripts/update-arcs-card.sh /dev/sdX
+#   sh scripts/update-arcs-card.sh --verify /dev/sdX
 #
 # Refuses a card whose partition UUIDs (board/arcs/genimage.cfg) or boot label
 # don't match, or with anything mounted; shows what it found and asks before
 # writing with sudo.
+#
+# --verify writes nothing: for a card taken out and put back after an update,
+# it compares partition 2 and the three boot files with the files that update
+# wrote (out/arcs-update), read from the card itself, and says whether the
+# bootloader is the image's. A write that never reached a card once passed a
+# compare made before the card came out.
 set -eu
 cd "$(dirname "$0")/.."
 
+VERIFY=
+[ "${1:-}" = --verify ] && { VERIFY=1; shift; }
 CARD=${1:-}
 VOLUME=plastron-work
 IMAGE=plastron-builder
@@ -34,10 +43,60 @@ squashfs_whole() {
 	[ "$used" -gt 96 ] && [ "$used" -le "$2" ] && [ $(($2 - used)) -lt 4096 ]
 }
 
-[ -n "$CARD" ] || die "usage: sh scripts/update-arcs-card.sh /dev/sdX"
+# Partition 2 against rootfs.squashfs ($root_size bytes), past the page cache
+root_matches() {
+	want=$(sha256sum < "$OUT/rootfs.squashfs" | cut -d' ' -f1)
+	got=$(sudo dd if="$P2" bs=4M count=$(( (root_size + 4194303) / 4194304 )) iflag=direct status=none |
+		head -c "$root_size" | sha256sum | cut -d' ' -f1)
+	[ "$got" = "$want" ] || die "$P2 doesn't read back as rootfs.squashfs"
+	echo "rootfs: OK"
+}
+
+# The three boot files on partition 1, mounted at $mnt, read from the card
+boot_matches() {
+	sudo sh -c 'echo 3 > /proc/sys/vm/drop_caches'
+	for f in Image.lz4 "device_trees/$DTB" extlinux/extlinux.conf; do
+		[ "$(sha256sum < "$OUT/${f##*/}")" = "$(sudo sha256sum < "$mnt/$f")" ] ||
+			die "$f on $P1 doesn't match the build's"
+		echo "$f: OK"
+	done
+}
+
+# Whether sectors 64-32767 are the bootloader images carry
+# (board/arcs/bootloader/region.sha256)
+bootloader_state() {
+	region=$(sudo dd if="$CARD" bs=1M skip=32768 count=16744448 \
+		iflag=skip_bytes,count_bytes,direct status=none | sha256sum | cut -d' ' -f1)
+	if [ "$region" = "$(cut -d' ' -f1 buildroot/board/arcs/bootloader/region.sha256)" ]; then
+		echo "Bootloader: the image's"
+	else
+		echo "Bootloader: another ($region); scripts/write-arcs-bootloader.sh writes the image's"
+	fi
+}
+
+[ -n "$CARD" ] || die "usage: sh scripts/update-arcs-card.sh [--verify] /dev/sdX"
 # Ours, or nothing is written (scripts/arcs-card-layout.sh)
 . scripts/arcs-card-layout.sh
 arcs_card_check "$CARD"
+
+if [ -n "$VERIFY" ]; then
+	for f in rootfs.squashfs Image.lz4 "$DTB" extlinux.conf; do
+		[ -s "$OUT/$f" ] || die "no $OUT/$f: nothing to compare the card with"
+	done
+	root_size=$(stat -c %s "$OUT/rootfs.squashfs")
+	echo "Comparing $CARD with $OUT (TortOS payload $(cat "$OUT/BUILD" 2> /dev/null || echo unknown)); nothing is written."
+	root_matches
+	mnt=$(mktemp -d)
+	sudo mount -t vfat -o ro "$P1" "$mnt"
+	trap 'sudo umount "$mnt" 2>/dev/null; rmdir "$mnt"' EXIT
+	boot_matches
+	sudo umount "$mnt"
+	rmdir "$mnt"
+	trap - EXIT
+	bootloader_state
+	echo "Verified: the card holds that build."
+	exit 0
+fi
 
 # The build's files, out of the Docker volume, and only from a build that
 # ended: post-image.sh makes sdcard.img last, so a root filesystem or kernel
@@ -75,11 +134,7 @@ arcs_card_check "$CARD"
 # Direct I/O for writing and read-back, so a page-cache hit cannot pass for a
 # completed card write.
 sudo dd if="$OUT/rootfs.squashfs" of="$P2" bs=4M oflag=direct conv=fsync status=progress
-want=$(sha256sum < "$OUT/rootfs.squashfs" | cut -d' ' -f1)
-got=$(sudo dd if="$P2" bs=4M count=$(( (root_size + 4194303) / 4194304 )) iflag=direct status=none |
-	head -c "$root_size" | sha256sum | cut -d' ' -f1)
-[ "$got" = "$want" ] || die "$P2 doesn't read back as rootfs.squashfs"
-echo "rootfs: OK"
+root_matches
 
 # The three boot files, each checked on the card before it's unmounted
 mnt=$(mktemp -d)
@@ -90,15 +145,11 @@ sudo cp "$OUT/$DTB" "$mnt/device_trees/$DTB"
 sudo cp "$OUT/extlinux.conf" "$mnt/extlinux/extlinux.conf"
 sync
 # Reads from the card, not the cache the copies just filled
-sudo sh -c 'echo 3 > /proc/sys/vm/drop_caches'
-for f in Image.lz4 "device_trees/$DTB" extlinux/extlinux.conf; do
-	[ "$(sha256sum < "$OUT/${f##*/}")" = "$(sudo sha256sum < "$mnt/$f")" ] ||
-		die "$f on $P1 doesn't match the build's"
-	echo "$f: OK"
-done
+boot_matches
 # The uncompressed kernel cards had before Image.lz4: nothing boots it now
 sudo rm -f "$mnt/Image" "$mnt/Image.prev"
 sudo umount "$mnt"
 rmdir "$mnt"
 trap - EXIT
-echo "Updated. The card can come out."
+echo "Updated. The card can come out. Back in, sh scripts/update-arcs-card.sh --verify $CARD"
+echo "compares it again without writing."
