@@ -27,7 +27,7 @@ for a; do last=\$a; done
 case "\$*" in
 *PARTUUID*) case \$last in *1) echo "\${BOOT:-$ARCS_BOOT_UUID}" ;; *2) echo "\${ROOT:-$ARCS_ROOT_UUID}" ;; esac ;;
 *LABEL*) echo "\${LABEL:-$ARCS_BOOT_LABEL}" ;;
-*MOUNTPOINTS*) printf '%s\n' "\${MOUNTED:-}" ;;
+*MOUNTPOINTS*) [ -n "\${LSBLK_FAILS:-}" ] && exit 32; printf '%s\n' "\${MOUNTED:-}" ;;
 esac
 EOF
 chmod +x "$T/bin/lsblk"
@@ -44,6 +44,7 @@ t "another boot partition UUID: refused" refuse BOOT=00000000-0000-0000-0000-000
 t "another label: refused" refuse LABEL=BOOT
 t "another root partition UUID: refused" refuse ROOT=11111111-0000-0000-0000-000000000000
 t "something mounted: refused" refuse MOUNTED=/run/media/x/ARCSBOOT
+t "lsblk can't say what is mounted: refused" refuse LSBLK_FAILS=1
 (die() { exit 1; }; arcs_card_check /dev/null-not-there) > /dev/null 2>&1 &&
 	{ echo "FAIL not a block device"; fails=$((fails + 1)); } || echo "ok   not a block device: refused"
 fi

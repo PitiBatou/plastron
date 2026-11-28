@@ -22,7 +22,9 @@ arcs_card_check() {
 		die "$P1 isn't labelled $ARCS_BOOT_LABEL"
 	[ "$(lsblk -dno PARTUUID "$P2" 2>/dev/null)" = $ARCS_ROOT_UUID ] ||
 		die "$P2 isn't an ARC-S root partition (partition UUID)"
-	if lsblk -no MOUNTPOINTS "$1" | grep -q .; then
+	# An lsblk that fails is no answer, not "nothing mounted"
+	mounted=$(lsblk -no MOUNTPOINTS "$1") || die "lsblk couldn't list $1's mount points"
+	if echo "$mounted" | grep -q .; then
 		die "something on $1 is mounted (unmount it first: udisksctl unmount -b $P1)"
 	fi
 }
