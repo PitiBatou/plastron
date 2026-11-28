@@ -111,6 +111,14 @@ one change per test card, each timed over cold boots.
   card's reads, not the search); SDL's shaders on first use (the Brick's
   patch), video setup 82-85 ms against 86-87, as Mesa's shader cache on the
   card already covers it; a squashfs sort list, 20-30 ms on the Brick.
+- **The console's takeover deferred, parked** (`CONFIG_FRAMEBUFFER_CONSOLE_DEFERRED_TAKEOVER`,
+  2026-11-28): fbcon's mode-set holds the boot 0.60 s (DRM ready at 0.556 s, the console at
+  1.16 s, init at 1.24 s, three cold boots alike), and deferring it was to save about 0.5 s.
+  The first cold boot with it stopped on the splash, then went black, with no USB link and
+  no new TortOS log: init never reached TortOS. The default entry's console is ttyS2 alone,
+  so no text reached the screen to trigger the takeover; the panel's first power-on by the
+  splash's own mode-set is the likelier fault. Rolled back from the PC (`Image.lz4.prev`).
+  Retrying needs a boot that keeps its log when it hangs.
 
 ## Looks
 
