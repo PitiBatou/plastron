@@ -11,6 +11,9 @@ T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 DTB=rk3566-anbernic-rg-arc-s.dtb
 REALMV=$(command -v mv)
+# No cache to drop here
+DROP=/dev/null
+export DROP
 fails=0
 
 mkdir -p "$T/bin" "$T/out"

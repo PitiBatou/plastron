@@ -24,7 +24,7 @@ setup() {
 	echo "${1:-32768}" > "$T/sys/p1/start"
 	old=$(region)
 }
-run() { CARD=$T/card SYS=$T/sys DIRECT= sh $W "$@" "$T/backups" > /dev/null 2>&1; }
+run() { CARD=$T/card SYS=$T/sys DIRECT= DROP=/dev/null sh $W "$@" "$T/backups" > /dev/null 2>&1; }
 t() {
 	if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi
 }

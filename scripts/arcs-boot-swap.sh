@@ -10,7 +10,7 @@
 #       free (the .prev files removed for room if they must be)
 #   (then the deploy script writes Image.lz4.new and device_trees/DTB.new)
 #   arcs-boot-swap.sh commit MNT DTB IMAGE_SHA256 DTB_SHA256
-#       the .new files checked; then Image.lz4 -> Image.lz4.prev,
+#       the .new files checked as the card holds them; then Image.lz4 -> Image.lz4.prev,
 #       Image.lz4.new -> Image.lz4, the same for the DTB, each step undone,
 #       last first, if a
 #       later one fails; synced and unmounted. A dropped SSH connection
@@ -25,6 +25,7 @@
 # DTB's .prev) back. Anywhere else, the live files are as they were.
 set -u
 MOUNTS=${MOUNTS:-/proc/mounts}
+DROP=${DROP:-/proc/sys/vm/drop_caches}
 
 say() { echo "arcs-boot-swap: $*" >&2; }
 
@@ -54,6 +55,9 @@ commit() {
 	mnt=$1 dtb=$2 isum=$3 dsum=$4
 	trap '' HUP
 	i=$mnt/Image.lz4 d=$mnt/device_trees/$dtb
+	# Hashed from the card, not from the cache the transfer just filled
+	sync
+	echo 3 2> /dev/null > "$DROP"
 	if ! printf '%s  %s\n%s  %s\n' "$isum" "$i.new" "$dsum" "$d.new" | sha256sum -c > /dev/null 2>&1; then
 		say "the new files didn't arrive whole: nothing changed"
 		abort "$mnt" "$dtb"

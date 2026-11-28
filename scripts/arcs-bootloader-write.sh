@@ -11,12 +11,13 @@
 # the region on the card is saved to BACKUP_DIR first and read back from the
 # backup, then FILE is written with direct I/O and read back the same way.
 # A bootloader that doesn't boot needs the card in a PC: the backup goes back
-# with scripts/write-arcs-bootloader.sh. CARD, SYS and DIRECT are for the
+# with scripts/write-arcs-bootloader.sh. CARD, SYS, DIRECT and DROP are for the
 # check, whose stand-in card is a file where direct I/O may not work.
 set -u
 CARD=${CARD:-/dev/mmcblk1}
 SYS=${SYS:-/sys/block/mmcblk1}
 DIRECT=${DIRECT-,direct}
+DROP=${DROP:-/proc/sys/vm/drop_caches}
 FIRST=64
 COUNT=32704
 BYTES=$((COUNT * 512))
@@ -51,7 +52,9 @@ mkdir -p "$backups" || { say "no folder for the backup ($backups); nothing writt
 backup=$backups/region-$now.bin
 dd if="$CARD" bs=1048576 skip=$((FIRST * 512)) count=$BYTES \
 	iflag=skip_bytes,count_bytes$DIRECT status=none > "$backup.new" &&
-	sync && mv -f "$backup.new" "$backup" || { say "the backup wasn't saved; nothing written"; exit 1; }
+	sync && mv -f "$backup.new" "$backup" && sync || { say "the backup wasn't saved; nothing written"; exit 1; }
+# Read back from card 1, not from the cache
+echo 3 2> /dev/null > "$DROP"
 [ "$(sha256sum < "$backup" | cut -d' ' -f1)" = "$now" ] || { say "the backup doesn't match the card; nothing written"; exit 1; }
 echo "Saved what was there: $backup"
 
