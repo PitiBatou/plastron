@@ -15,7 +15,9 @@ set -eu
 cd "$(dirname "$0")/.."
 FILE=${1:-out/arcs-bootloader.bin}
 HOST=${ARCS_HOST:-arcs}
-BACKUPS=/mnt/.card1/.userdata/arcs/bootloader-backups
+# Card 1 with or without card 2: .userdata/arcs is never one of card 2's
+# folders (/etc/arcs-card2.conf)
+BACKUPS=/mnt/SDCARD/.userdata/arcs/bootloader-backups
 
 die() {
 	echo "deploy-arcs-bootloader: $*" >&2

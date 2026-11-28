@@ -47,7 +47,7 @@ echo "On the card now: $now"
 echo "Will write:      $want"
 [ "$now" != "$want" ] || { echo "Already on the card; nothing to do."; exit 0; }
 
-mkdir -p "$backups" || exit 1
+mkdir -p "$backups" || { say "no folder for the backup ($backups); nothing written"; exit 1; }
 backup=$backups/region-$now.bin
 dd if="$CARD" bs=1048576 skip=$((FIRST * 512)) count=$BYTES \
 	iflag=skip_bytes,count_bytes$DIRECT status=none > "$backup.new" &&
