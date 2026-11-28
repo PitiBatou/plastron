@@ -68,6 +68,9 @@ echo "and extlinux.conf onto $P1. Nothing else changes."
 printf 'Type yes to go on: '
 read -r answer
 [ "$answer" = yes ] || die "nothing written"
+# Still that card, after the copy and the wait: a reader that dropped off
+# would have dd make a file named like its partition
+arcs_card_check "$CARD"
 
 # Direct I/O for writing and read-back, so a page-cache hit cannot pass for a
 # completed card write.
