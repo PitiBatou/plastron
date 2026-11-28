@@ -1,6 +1,6 @@
 #!/bin/sh
 # The ARC-S data partition on mmcblk1/GPT. The first boot creates exFAT
-# partition tortos after boot/root/state; later boots mount it. Init runs this
+# partition tortos after boot/root/state (create); later boots mount it. Init runs this
 # before TortOS, and it unmounts at shutdown. DATA_LABEL comes from
 # /etc/default/datapart. Optional card 2 supplies selected game/save folders
 # through bind mounts.
@@ -34,32 +34,45 @@ part() {
 	done
 }
 
+# The partition is named tortos-new in the table until it is formatted, and
+# tortos only then: a first boot cut short leaves tortos-new, which the next
+# boot formats and renames. A partition named tortos is never formatted here.
 create() {
-	echo "datapart: first boot, adding the games partition over the rest of the card" > /dev/kmsg
-	last=$(part plastron-state)
-	[ -n "$last" ] || {
-		echo "datapart: no state partition, so no games partition" > /dev/kmsg
-		return 1
-	}
-	last=/sys/class/block/${last##*/}
-	# The image's backup GPT header moves to the physical card end
-	# before the remaining space is allocated.
-	to_log sfdisk --quiet --relocate gpt-bak-std --no-reread $CARD || return 1
-	# The partition starts after the state partition, aligned to 4 MiB:
-	# automatic placement could overwrite bootloader space. Microsoft
-	# basic-data type, name tortos, the remaining capacity.
-	start=$(( $(cat $last/start) + $(cat $last/size) ))
-	start=$(( (start + 8191) / 8192 * 8192 ))
-	nr=$(( $(cat $last/partition) + 1 ))
-	DATA=${CARD}p$nr
-	echo "start=$start, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=tortos" |
-		to_log sfdisk --quiet --append --no-reread $CARD || return 1
-	# Root is mounted, so the kernel won't re-read the whole table; the one
-	# partition is added instead
-	to_log partx --add --nr $nr $CARD || return 1
+	DATA=$(part tortos-new)
+	if [ -n "$DATA" ]; then
+		echo "datapart: an earlier first boot stopped before the games partition was formatted; formatting it" > /dev/kmsg
+		nr=$(cat /sys/class/block/${DATA##*/}/partition)
+	else
+		echo "datapart: first boot, adding the games partition over the rest of the card" > /dev/kmsg
+		last=$(part plastron-state)
+		[ -n "$last" ] || {
+			echo "datapart: no state partition, so no games partition" > /dev/kmsg
+			return 1
+		}
+		last=/sys/class/block/${last##*/}
+		# The image's backup GPT header moves to the physical card end
+		# before the remaining space is allocated.
+		to_log sfdisk --quiet --relocate gpt-bak-std --no-reread $CARD || return 1
+		# The partition starts after the state partition, aligned to 4 MiB:
+		# automatic placement could overwrite bootloader space. Microsoft
+		# basic-data type, the remaining capacity.
+		start=$(( $(cat $last/start) + $(cat $last/size) ))
+		start=$(( (start + 8191) / 8192 * 8192 ))
+		nr=$(( $(cat $last/partition) + 1 ))
+		DATA=${CARD}p$nr
+		echo "start=$start, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=tortos-new" |
+			to_log sfdisk --quiet --append --no-reread $CARD || return 1
+		# Root is mounted, so the kernel won't re-read the whole table; the one
+		# partition is added instead
+		to_log partx --add --nr $nr $CARD || return 1
+	fi
 	# 32 KiB exFAT clusters reduce directory-read amplification during
 	# library startup.
 	mkfs.exfat -c 32K -L "$DATA_LABEL" $DATA > /dev/null || return 1
+	sync
+	# Named last, in the table only: the kernel keeps the old name until the
+	# next boot, and this boot has the device in DATA
+	to_log sfdisk --quiet --no-reread --part-label $CARD $nr tortos || return 1
 	echo "datapart: $DATA formatted as exFAT, label $DATA_LABEL" > /dev/kmsg
 }
 
@@ -157,7 +170,7 @@ card2() {
 	done
 	# Never a plastron card: the same partitions as this one's
 	for p in /sys/class/block/mmcblk2p*; do
-		if grep -qE "^PARTNAME=(tortos|plastron-state)$" $p/uevent 2> /dev/null; then
+		if grep -qE "^PARTNAME=(tortos|tortos-new|plastron-state)$" $p/uevent 2> /dev/null; then
 			card2_refuse "is a plastron card (take it out: the kernel can mount its root instead of this card's)"
 			return 0
 		fi

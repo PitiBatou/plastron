@@ -9,6 +9,11 @@ each choice. RIKUGAME.md maps where we differ from upstream; RECORDS.md
 - **A dirty exFAT volume is repaired before mounting.** Linux keeps the flag
   as persistent: one bad power-off had every later boot warn that the card
   needed fsck, after shutdowns that unmounted fine (2026-10-02).
+- **The games partition is named `tortos` only once formatted:** named
+  first, a first boot cut during mkfs.exfat left a `tortos` partition with
+  no filesystem, which every later boot found, could not mount and never
+  formatted (review 2026-11-28, B4). It is `tortos-new` until then, and the
+  device formats nothing named `tortos`.
 - **Card 2 must have one partition:** a ROCKNIX card in slot 2 was taken
   for a games card (2026-11-02).
 - **Card 2's warning runs off the boot's path:** 0.16-0.18 s with cold

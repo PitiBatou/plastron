@@ -2,7 +2,8 @@
 # Checks the ARC-S's datapart (board/arcs/rootfs-overlay/etc/init.d/datapart)
 # on the host, with stand-in commands: its fsck helpers pass each check's
 # result on (0/1 sound, 4 and up for exFAT, 2 and up for FAT not), and card 2's
-# folders bind all or none (card2_bind). The functions are taken from the
+# folders bind all or none (card2_bind), and the games partition is named
+# only once formatted (create). The functions are taken from the
 # script itself, so this tests what ships. No card, no root.
 set -u
 D=$(dirname "$0")/../buildroot/board/arcs/rootfs-overlay/etc/init.d/datapart
@@ -60,6 +61,53 @@ out=$(sh "$T/bind-run.sh" "$T/bind.sh" "$T/bind.log")
 echo "$out"
 fails=$((fails + $(echo "$out" | grep -c '^FAIL')))
 
+# create, on a card image with sfdisk itself: the games partition is tortos-new
+# until mkfs.exfat has ended and tortos after; a first boot cut at mkfs is
+# finished by the next, and nothing named tortos is formatted. partx and
+# mkfs.exfat stand in, and /sys is made from the image's table
+if command -v sfdisk > /dev/null; then
+sed -n '/^to_log() {/,/^}/p;/^part() {/,/^}/p;/^create() {/,/^}/p' "$D" |
+	sed "s#/dev/kmsg#/dev/null#g;s#/sys/class/block#$T/sys#g" > "$T/create.sh"
+cat > "$T/create-run.sh" <<'EOF'
+. "$1"; T=$2
+CARD=$T/mmcblk1 DATA_LABEL=TORTOS
+# The table as the kernel would show it
+sys() {
+	rm -rf "$T/sys"; mkdir -p "$T/sys"
+	sfdisk -d "$CARD" | sed -n 's/^.*mmcblk1p\([0-9]*\) : start= *\([0-9]*\), size= *\([0-9]*\),.*name="\([^"]*\)".*/\1 \2 \3 \4/p' |
+	while read -r n start size name; do
+		d=$T/sys/mmcblk1p$n; mkdir -p "$d"
+		echo "$n" > "$d/partition"; echo "$start" > "$d/start"; echo "$size" > "$d/size"
+		echo "PARTNAME=$name" > "$d/uevent"
+	done
+}
+partx() { sys; }
+mkfs.exfat() { for a; do dev=$a; done; echo "$dev" >> "$T/mkfs.log"; [ -z "$MKFS_FAIL" ]; }
+names() { sfdisk -d "$CARD" | sed -n 's/.*name="\([^"]*\)".*/\1/p' | tr '\n' ' '; }
+t() { [ "$2" = "$3" ] && echo "ok   $1" || echo "FAIL $1 (got $2)"; }
+card() {
+	rm -f "$CARD"; truncate -s 64M "$CARD"
+	printf 'label: gpt\nstart=2048, size=2048, name=boot\nsize=2048, name=rootfs\nsize=2048, name=plastron-state\n' |
+		sfdisk --quiet "$CARD"
+	sys; : > "$T/mkfs.log"
+}
+card
+MKFS_FAIL=1; create; rc=$?
+t "first boot cut at mkfs: the partition stays tortos-new" "$rc $(names)" "1 boot rootfs plastron-state tortos-new "
+sys; : > "$T/mkfs.log"
+MKFS_FAIL=; create; rc=$?
+t "the next boot formats that partition and names it tortos" "$rc $(names)$(cat "$T/mkfs.log")" "0 boot rootfs plastron-state tortos /dev/mmcblk1p4"
+t "it starts after the state partition, 4 MiB aligned" "$(cat "$T/sys/mmcblk1p4/start")" 8192
+card
+create; rc=$?
+t "a whole first boot: one partition added, formatted, named tortos" "$rc $(names)$(cat "$T/mkfs.log")" "0 boot rootfs plastron-state tortos $T/mmcblk1p4"
+EOF
+out=$(sh "$T/create-run.sh" "$T/create.sh" "$T" 2> "$T/create.err")
+echo "$out"
+[ -n "$out" ] || { cat "$T/create.err"; bad "create didn't run"; }
+fails=$((fails + $(echo "$out" | grep -c '^FAIL')))
+else echo "skip create: no sfdisk here"; fi
+
 # One card 2 layout: datapart and card2-migrate both read /etc/arcs-card2.conf,
 # which names all four, and neither names a folder list of its own
 O=$(dirname "$0")/../buildroot/board/arcs/rootfs-overlay
@@ -75,4 +123,4 @@ fi
 
 sh -n "$D" || { bad "datapart's syntax"; }
 if [ $fails -ne 0 ]; then echo "$fails datapart check(s) failed"; exit 1; fi
-echo "ok: datapart's fsck results and card 2's binds"
+echo "ok: datapart's fsck results, card 2's binds and the games partition's making"
