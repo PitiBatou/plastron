@@ -34,7 +34,7 @@ Each feature below says what it does, then its files: **Ours** (wholly ours),
 | `make check-arcs-scripts` | plastron's own part of `check-arcs` |
 | `make arcs-bootloader` | the bootloader region, built from source |
 | `make arcs-bootloader-diag` | the same with extra bootstage marks, for timing; never shipped |
-| `make release-arcs` | `RikuGame-v<version>-arcs.img.xz` and `-sources.tar` |
+| `make release-arcs` | `RikuGame-v<version>-arcs.img.xz`, `-sources.tar`, `SHA256SUMS` and `BUILDINFO` |
 | `make third-party-arcs` | the package list, on the card as `Licenses/plastron-packages.md` |
 
 `make check-arcs` runs TortOS's `make check` and diatom's `make check-all` in
@@ -74,9 +74,10 @@ The boot partition carries it LZ4-compressed, as `Image.lz4`.
 
 ## Bootloader
 
-U-Boot and TF-A built from source as ROCKNIX builds them, with Rockchip's
-DDR and miniloader blobs from rkbin pinned by SHA-256. U-Boot carries the
-Brick's LZ4 decoder patch (`0010-lz4-decoder-at-speed`). The built region is
+U-Boot v2026.01, built from source as ROCKNIX 20260901 builds it for the
+RK3566, with ROCKNIX's patches and the Brick's LZ4 decoder patch
+(`0010-lz4-decoder-at-speed`). Rockchip's BL31 and DDR init are prebuilt
+blobs from rkbin at a pinned commit, checked by SHA-256. The built region is
 committed, and every image carries that copy. `arcs-boottime`, built beside
 it, prints on the device the seconds from power-on to the kernel's start.
 
@@ -159,7 +160,7 @@ release feed carries its images, and gets `btplayer`, as the Brick does.
 
 - **Ours:** none.
 - **Hooks:** `package/tortos` (`BR2_PACKAGE_TORTOS_DEVICE`, the commit, no
-  updater, `btplayer`); `package/diatom` (the port by name, `sdl2_ttf`);
+  updater, `btplayer`, `dbus`); `package/diatom` (the port by name, `sdl2_ttf`);
   `package/mesa3d-px2` (built for the ARC-S too).
 - **Checks:** none.
 
@@ -182,7 +183,9 @@ reaches the card too: `post-build.sh` hashes the image's `TortOS/` folder
 into `TortOS/BUILD`, and `tortos-stamp`, run just before it, removes the
 card's `launch.sh` when the versions match and the stamps don't, so the
 shared script copies TortOS as onto a card with none. Only TortOS's own files
-are copied.
+are copied. When the card lacks room for the rebuilt copy (`SIZE_KB`, the
+payload in 32 KB clusters from `post-build.sh`, less what the card's copy
+takes, plus 8 MB), the card keeps its TortOS and the kernel log says why.
 
 - **Ours:** `post-build.sh`, `tortos-overlay/etc/init.d/tortos-stamp`.
 - **Hooks:** none.
@@ -258,7 +261,10 @@ trying; those are in no repository or image.
 ## Release builds
 
 `make release-arcs` builds `RikuGame-v<version>-arcs.img.xz` and its sources
-tar, our bootloader's sources in it. `board/arcs/release.config` leaves out
+tar, our bootloader's sources in it, only from clean trees at `arc-s`
+(`RELEASE_ANY=1` for a trial), with `SHA256SUMS` and a `BUILDINFO` of the
+three trees' commits and the cores' SHA-256s, in `out/release-arcs`.
+`board/arcs/release.config` leaves out
 the bring-up tools (evtest, kmscube, aplay, speaker-test), and `post-build.sh`
 with `PLASTRON_RELEASE` leaves out the SSH key, dropbear's start and the
 battery logger. The USB gadget stays, for Down To The Wire. Every image
@@ -267,8 +273,7 @@ diatom's, TortOS's and Realtek's notices.
 
 - **Ours:** `buildroot/board/arcs/release.config`,
   `buildroot/board/arcs/third-party-packages.md`, `post-build.sh`,
-  `scripts/release-arcs-trees.sh` (a release only from clean trees at
-  `arc-s`, their commits and the cores' hashes in `BUILDINFO`).
+  `scripts/release-arcs-trees.sh` (the trees' check and `BUILDINFO`).
 - **Hooks:** `Makefile` (`release-arcs`, `third-party-arcs`);
   `scripts/release.sh` (the `arcs` device, the RikuGame name, the
   bootloader's sources); `scripts/build.sh` (a release's `release.config`);
@@ -303,6 +308,7 @@ carry none.
 | `package/tortos`, `package/diatom`, `package/mesa3d-px2` | TortOS, diatom and the picture |
 | `package/jackswitch`, `docker/Dockerfile` | Sound |
 | `Config.in`, `external.mk` | Building, Kernel, Battery lights, The second SD card |
+| `README.md`, `THIRD-PARTY.md` | Credits |
 
 ## About this project
 

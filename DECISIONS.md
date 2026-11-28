@@ -12,7 +12,7 @@ each choice. RIKUGAME.md maps where we differ from upstream; RECORDS.md
 - **The games partition is named `tortos` only once formatted:** named
   first, a first boot cut during mkfs.exfat left a `tortos` partition with
   no filesystem, which every later boot found, could not mount and never
-  formatted (review 2026-11-28, B4). It is `tortos-new` until then, and the
+  formatted (2026-11-28). It is `tortos-new` until then, and the
   device formats nothing named `tortos`.
 - **Card 2 must have one partition:** a ROCKNIX card in slot 2 was taken
   for a games card (2026-11-02).
