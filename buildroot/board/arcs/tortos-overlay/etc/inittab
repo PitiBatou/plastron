@@ -21,8 +21,10 @@
 # A rebuilt TortOS with the same version copied onto the card too: the
 # script takes away the card's launch.sh for the next line (see it)
 ::sysinit:/etc/init.d/tortos-stamp
-# TortOS, in the background (see the script)
-::sysinit:/etc/init.d/tortos start
+# TortOS, in the background (see the script). The line too: when the script
+# has TortOS to copy onto the card first (17 s), rcS brings up the USB link
+# beside the copy instead of after it
+::sysinit:/etc/init.d/tortos start &
 ::sysinit:/bin/mkdir -p /run/lock/subsys
 null::sysinit:/bin/ln -sf /proc/self/fd /dev/fd
 null::sysinit:/bin/ln -sf /proc/self/fd/0 /dev/stdin
