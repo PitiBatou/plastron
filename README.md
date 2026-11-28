@@ -166,14 +166,14 @@ Buildroot collects with `make legal-info`.
 
 **Plans**
 
-- **A faster kernel read in U-Boot.** Rockchip's SD controller halves its input clock. U-Boot's "High Speed, 50 MHz" is therefore 25 MHz on the wire, and the kernel is read at 11.9 MB/s. A patch that asks for twice the rate is built. It is not yet run on the device. It takes about 0.4 s off the boot.
+- **A faster kernel read in U-Boot.** Rockchip's SD controller halves its input clock. U-Boot's "High Speed, 50 MHz" is therefore 25 MHz on the wire, and the kernel is read at 11.9 MB/s. A patch that asks for twice the rate is built. It has not run on the device yet. It should save about 0.4 s.
 - **The console's takeover deferred.** It takes about 0.5 s off the boot, but it hangs the boot on the splash. It waits for a boot that keeps its log when it hangs ([DECISIONS.md](DECISIONS.md), Boot).
 
 **Known issues**
 
-- **The USB link can need a replug after a reboot.** The boot log then has dwc3's `failed to enable ep0out`.
+- **The USB link can need a replug after a reboot.** The boot log then has dwc3's `failed to enable ep0out`. It has not been seen since the boot got faster.
 - **`reboot` over SSH leaves both cards "not unmounted cleanly".** The next boot's fsck passes.
 - **`/etc/init.d/tortos stop` leaves `launch.sh`'s background loops running.** These are the Bluetooth reconnect and Wi-Fi loops. They keep the code they started with.
 - **About shows the system card's free space only,** not card 2's.
 - **A card swap with the USB cable in can leave a black screen.** With card 1 out and a computer on the cable, the RK3566 enters Rockchip's USB recovery mode (2207:350a). With the card back, the screen stays black for about 3.5 minutes. The device then boots by itself. Powering it off fully before taking card 1 out avoids this.
-- **A first boot after a card update can stay on the splash.** There is no USB link, and TortOS never starts. The cause is open. One kernel log has the system card "stuck being busy". To recover, hold the power key until the device is off, then boot again. The `arcs-verbose` entry in `extlinux.conf` shows where a boot stops.
+- **A first boot after a card update can stay on the splash.** It has been seen once. There is no USB link, and TortOS never starts. The cause is open. One kernel log has the system card "stuck being busy". To recover, hold the power key until the device is off, then boot again. The `arcs-verbose` entry in `extlinux.conf` shows where a boot stops.
