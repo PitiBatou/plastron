@@ -9,6 +9,7 @@
 #
 # <device> is pixel2 or brick. The Makefile writes SHA256SUMS over both
 # devices' files once both are built.
+# RikuGame: or arcs, alone (make release-arcs), its files named RikuGame-v<version>-arcs.
 #
 # Each build starts from an empty output folder of its own, never the
 # everyday build's: Buildroot never takes out a file a package stopped
