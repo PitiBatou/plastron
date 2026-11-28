@@ -2,7 +2,9 @@
 # Tests scripts/arcs-bootloader-write.sh on the host, with a file for the
 # card and a stand-in for its sysfs partitions: a region written and read
 # back with the old one saved, and nothing written when the file is damaged,
-# the wrong size, already there, or when a partition starts inside the area.
+# the wrong size, missing, already there, when a partition starts inside the
+# area, or when the backup can't be saved or the card can't be written. GNU
+# dd stands in for BusyBox's here; the script's flags are in both.
 set -u
 cd "$(dirname "$0")/.."
 T=$(mktemp -d)
@@ -56,5 +58,24 @@ setup
 rm -rf "$T/sys/p1"
 run "$T/new" "$new"
 t "no partitions: nothing written" '[ $? -ne 0 ] && [ "$(region)" = "$old" ]'
+
+# Past the input checks: no folder for the backup, a card that can't be
+# written, no file
+setup
+mkdir "$T/ro"; chmod 555 "$T/ro"
+CARD=$T/card SYS=$T/sys DIRECT= DROP=/dev/null sh $W "$T/new" "$new" "$T/ro/backups" > /dev/null 2>&1
+t "no folder for the backup: nothing written" '[ $? -ne 0 ] && [ "$(region)" = "$old" ]'
+chmod 755 "$T/ro"; rmdir "$T/ro"
+
+setup
+chmod 444 "$T/card"
+run "$T/new" "$new"
+t "the write fails: said, the old region saved" \
+	'[ $? -ne 0 ] && [ "$(region)" = "$old" ] && cmp -s "$T/backups/region-$old.bin" "$T/old"'
+chmod 644 "$T/card"
+
+setup
+run "$T/none" "$new"
+t "no file: nothing written" '[ $? -ne 0 ] && [ "$(region)" = "$old" ]'
 
 [ $fails -eq 0 ] && echo "ok: arcs-bootloader-write writes only a checked region, the old one saved" || exit 1
