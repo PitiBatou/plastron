@@ -90,6 +90,14 @@ if [ -d "$SEED_CARD" ]; then
 		[ -f "$f" ] && cp "$f" "$L/Realtek-rtlwifi-firmware.txt"
 	done
 	ls "$L"
+	# The whole payload's size on the card, in its 32 KB clusters, for
+	# tortos-stamp's look at the card's room
+	if [ -f "$STAMP" ]; then
+		kb=$(find "$SEED_CARD" -type f -printf '%s\n' |
+			awk '{ s += int(($1 + 32767) / 32768) * 32 } END { print s + 0 }')
+		sed -i "s/^SIZE_KB=.*/SIZE_KB=$kb/" "$STAMP"
+		grep "^SIZE_KB=" "$STAMP"
+	fi
 fi
 
 # The ALSA configuration is checked with host alsa-lib, every named PCM

@@ -91,6 +91,15 @@ one change per test card, each timed over cold boots.
   read the kernel (11.9 MB/s). The 0.405 s stays unexplained: marks inside
   board_init_f don't boot. A faster read needs UHS in U-Boot's dw_mmc
   (1.8 V, tuning): parked.
+- **TortOS's start line ends in `&`:** when a rebuilt TortOS is copied onto
+  the card first (17 s), init waited on that line with no USB link and no
+  way in; a boot stuck there showed only the splash (2026-11-25). BusyBox
+  1.37's init runs the line through sh, goes on at once, and the job and
+  its children outlive that shell (run in a container, as PID 1).
+- **A rebuilt TortOS isn't copied onto a card too full for it:**
+  tortos-stamp removes launch.sh before the copy, so one that can't fit
+  left no TortOS at all. The payload's size in 32 KB clusters, less what
+  the card's copy takes, plus 8 MB, must be free.
 - **Not taken:** a direct `sysboot` command, 0.01 s (the scan's time is the
   card's reads, not the search); SDL's shaders on first use (the Brick's
   patch), video setup 82-85 ms against 86-87, as Mesa's shader cache on the

@@ -4,9 +4,16 @@
 # the packaged files are reinstalled; user data and runtime state stay, and
 # other versions are the updater's. post-build.sh embeds the expected
 # version/hash; only built-ins run on this boot path.
+#
+# When the builds differ, and only then, the card's room is looked at first
+# (du, df): launch.sh once removed, a copy that can't fit leaves no TortOS at
+# all, so a card too full keeps the one it has. SIZE_KB is the payload's size
+# in 32 KB clusters (post-build.sh); what the card's copy already takes is
+# room the new one reuses. Without a readable answer the copy goes ahead.
 CARD=/mnt/SDCARD/TortOS
 BUILD=
 VERSION=
+SIZE_KB=
 
 [ -n "$BUILD" ] && [ -f $CARD/launch.sh ] && [ -f $CARD/VERSION ] || exit 0
 read -r v < $CARD/VERSION
@@ -14,5 +21,14 @@ read -r v < $CARD/VERSION
 b=
 [ -f $CARD/BUILD ] && read -r b < $CARD/BUILD
 [ "$b" = "$BUILD" ] && exit 0
+if [ -n "$SIZE_KB" ]; then
+	have=$(du -sk $CARD ${CARD%/*}/Overlays ${CARD%/*}/Licenses 2> /dev/null | awk '{ s += $1 } END { print s + 0 }')
+	free=$(df -k ${CARD%/*} 2> /dev/null | awk 'NR == 2 { print $4 }')
+	need=$((SIZE_KB - have + 8192))
+	if [ -n "$free" ] && [ "$free" -lt "$need" ]; then
+		echo "tortos-stamp: the image's TortOS $VERSION is another build ($BUILD), but the card has $free KB free and the copy needs $need: the card's TortOS stays. Free some room and restart" > /dev/kmsg
+		exit 0
+	fi
+fi
 echo "tortos-stamp: the image's TortOS $VERSION is another build (${b:-none} on the card, $BUILD here); copying it" > /dev/kmsg
 rm -f $CARD/launch.sh
