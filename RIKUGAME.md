@@ -230,7 +230,7 @@ achievements unioned, settings keeping card 2's), after saving both whole to
 
 | Script | What it does |
 |---|---|
-| `scripts/update-arcs-card.sh` | updates a card in the PC, keeping its data partition; reads everything back past the page cache |
+| `scripts/update-arcs-card.sh` | updates a card in the PC from a finished build, keeping its data partition; reads everything back past the page cache |
 | `scripts/deploy-arcs-boot.sh` | puts a new kernel and boot files on the device over SSH; `arcs-boot-swap.sh` undoes it on failure |
 | `scripts/deploy-arcs-bootloader.sh` | writes a bootloader region over SSH, the old one saved on card 1 (`arcs-bootloader-write.sh` runs on the device) |
 | `scripts/write-arcs-bootloader.sh` | writes a bootloader region to a card in the PC |
@@ -239,7 +239,8 @@ achievements unioned, settings keeping card 2's), after saving both whole to
 - **Hooks:** none.
 - **Checks:** `scripts/deploy-arcs-boot-check.sh`,
   `scripts/arcs-bootloader-write-check.sh`,
-  `scripts/arcs-card-layout-check.sh`.
+  `scripts/arcs-card-layout-check.sh`,
+  `scripts/update-arcs-card-check.sh`.
 
 ## Looks and overlays
 

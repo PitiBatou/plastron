@@ -26,19 +26,35 @@ die() {
 	exit 1
 }
 
+# $1 a squashfs of $2 bytes, whole: its magic, and the length its superblock
+# gives (bytes used, 8 bytes at offset 40), which mksquashfs pads to 4 KB
+squashfs_whole() {
+	[ "$(head -c 4 "$1" | tr -d '\0')" = hsqs ] || return 1
+	used=$(od -An -tu8 -j40 -N8 "$1" | tr -d ' ')
+	[ "$used" -gt 96 ] && [ "$used" -le "$2" ] && [ $(($2 - used)) -lt 4096 ]
+}
+
 [ -n "$CARD" ] || die "usage: sh scripts/update-arcs-card.sh /dev/sdX"
 # Ours, or nothing is written (scripts/arcs-card-layout.sh)
 . scripts/arcs-card-layout.sh
 arcs_card_check "$CARD"
 
-# The build's files, out of the Docker volume
+# The build's files, out of the Docker volume, and only from a build that
+# ended: post-image.sh makes sdcard.img last, so a root filesystem or kernel
+# newer than it is one still being built, or left by a build that failed.
+# BUILD is the TortOS payload's stamp (tortos-stamp)
 mkdir -p "$OUT"
 docker run --rm -v "$VOLUME":/work:ro -v "$PWD/$OUT":/out --user root "$IMAGE" \
 	sh -c "cd /work/output-arcs/images &&
+		[ sdcard.img -nt rootfs.squashfs ] && [ sdcard.img -nt Image.lz4 ] &&
 		cp Image.lz4 $DTB extlinux.conf rootfs.squashfs /out/ &&
-		chown $(id -u):$(id -g) /out/Image.lz4 /out/$DTB /out/extlinux.conf /out/rootfs.squashfs"
+		sed -n 's/^BUILD=//p' ../target/etc/init.d/tortos-stamp > /out/BUILD &&
+		chown $(id -u):$(id -g) /out/Image.lz4 /out/$DTB /out/extlinux.conf /out/rootfs.squashfs /out/BUILD" ||
+	die "no finished build in $VOLUME (output-arcs/images): run make arcs, and wait for one that is running"
 
 root_size=$(stat -c %s "$OUT/rootfs.squashfs")
+squashfs_whole "$OUT/rootfs.squashfs" "$root_size" ||
+	die "$OUT/rootfs.squashfs isn't a whole squashfs: build again"
 p2_size=$(lsblk -bdno SIZE "$P2")
 [ "$root_size" -le "$p2_size" ] ||
 	die "rootfs.squashfs ($root_size bytes) is bigger than $P2 ($p2_size bytes)"
@@ -46,6 +62,7 @@ p2_size=$(lsblk -bdno SIZE "$P2")
 echo "Card: $CARD, $(lsblk -dno MODEL,SIZE "$CARD" | tr -s ' ')"
 lsblk -o NAME,SIZE,LABEL,PARTUUID "$CARD"
 echo
+echo "Build: TortOS payload $(cat "$OUT/BUILD"), rootfs.squashfs of $(date -r "$OUT/rootfs.squashfs" '+%Y-%m-%d %H:%M')"
 echo "Will write rootfs.squashfs ($root_size bytes) over $P2, and Image.lz4, $DTB"
 echo "and extlinux.conf onto $P1. Nothing else changes."
 printf 'Type yes to go on: '
