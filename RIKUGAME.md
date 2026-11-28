@@ -276,7 +276,8 @@ diatom's, TortOS's and Realtek's notices.
 - **Hooks:** `Makefile` (`release-arcs`, `third-party-arcs`);
   `scripts/release.sh` (the `arcs` device, the RikuGame name, the
   bootloader's sources); `scripts/build.sh` (a release's `release.config`);
-  `scripts/third-party.py` (the device's name).
+  `scripts/third-party.py` (the device's name; TortOS, diatom and plastron
+  listed from RikuGame's forks, on `arc-s`).
 - **Checks:** `scripts/release.sh`, as for upstream's devices, refuses a
   release whose package list differs from `third-party-packages.md`, or
   whose image has `/root/.ssh` or dropbear's start script.

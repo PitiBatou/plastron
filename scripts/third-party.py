@@ -13,6 +13,19 @@ import sys
 
 NAMES = {"pixel2": "GKD Pixel 2", "brick": "TrimUI Brick"}
 NAMES["arcs"] = "Anbernic RG ARC-S"  # RikuGame
+# RikuGame: the ARC-S's TortOS, diatom and plastron are built from RikuGame's
+# forks, on their arc-s branches
+FORKS = {"arcs": ("https://github.com/ericreinsmidt/", "https://github.com/PitiBatou/", ", branch `arc-s`")}
+
+
+def fork(name, device):
+    """The origin as the device's fork has it, for a package built from one"""
+    if device in FORKS:
+        upstream, forked, branch = FORKS[device]
+        if upstream in name:
+            return name.replace(upstream, forked) + branch
+    return name
+
 
 # Where the packages built from local folders come from, by their site
 LOCAL = {
@@ -48,7 +61,7 @@ def main():
     print("|---|---|---|---|")
     for r in sorted(rows, key=lambda r: r["PACKAGE"]):
         version = "from its repository" if r["VERSION"] == "local" else r["VERSION"]
-        cells = [r["PACKAGE"], version, r["LICENSE"], origin(r["SOURCE SITE"])]
+        cells = [r["PACKAGE"], version, r["LICENSE"], fork(origin(r["SOURCE SITE"]), device)]  # RikuGame
         print("| " + " | ".join(c.replace("|", "/") for c in cells) + " |")
 
 

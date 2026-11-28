@@ -9,13 +9,13 @@ the boot loader and the closed parts.
 |---|---|---|---|
 | alsa-lib | 1.2.15.3 | LGPL-2.1+ (library), GPL-2.0+ (aserver) | https://www.alsa-project.org/files/pub/lib |
 | alsa-utils | 1.2.15.2 | GPL-2.0 | https://www.alsa-project.org/files/pub/utils |
-| batleds | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
+| batleds | 1.0 | GPL-3.0+ | plastron, https://github.com/PitiBatou/plastron, branch `arc-s` |
 | bluez-alsa | 4.3.1 | MIT | https://github.com/Arkq/bluez-alsa/archive/v4.3.1 |
 | bluez5_utils | 5.79 | GPL-2.0+, LGPL-2.1+ | https://cdn.kernel.org/pub/linux/bluetooth |
 | busybox | 1.37.0 | GPL-2.0, bzip2-1.0.4 | https://www.busybox.net/downloads |
-| card2-libmerge | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
+| card2-libmerge | 1.0 | GPL-3.0+ | plastron, https://github.com/PitiBatou/plastron, branch `arc-s` |
 | dbus | 1.14.10 | AFL-2.1 or GPL-2.0+ (library, tools), GPL-2.0+ (tools) | https://dbus.freedesktop.org/releases/dbus |
-| diatom | from its repository | MPL-2.0 | Diatom, https://github.com/ericreinsmidt/diatom |
+| diatom | from its repository | MPL-2.0 | Diatom, https://github.com/PitiBatou/diatom, branch `arc-s` |
 | dosfstools | 4.2 | GPL-3.0+ | https://github.com/dosfstools/dosfstools/releases/download/v4.2 |
 | dropbear | 2026.91 | MIT, BSD-2-Clause, Public domain, Unlicense, WTFPL | https://matt.ucc.asn.au/dropbear/releases |
 | exfatprogs | 1.2.9 | GPL-2.0+ | https://github.com/exfatprogs/exfatprogs/releases/download/1.2.9 |
@@ -24,7 +24,7 @@ the boot loader and the closed parts.
 | freetype | 2.14.3 | FTL or GPL-2.0+ | https://download.savannah.gnu.org/releases/freetype |
 | gcc-final | 15.2.0 | GPL-3.0-with-GCC-exception | https://ftpmirror.gnu.org/gcc/gcc-15.2.0 |
 | glibc | 2.42-67-g4ebd33dd77eabe8d4c45232bed4b42a31d2f9edc | GPL-2.0+ (programs), LGPL-2.1+, BSD-3-Clause, MIT (library) | https://sourceware.org/git/glibc.git |
-| jackswitch | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
+| jackswitch | 1.0 | GPL-3.0+ | plastron, https://github.com/PitiBatou/plastron, branch `arc-s` |
 | jpeg-turbo | 3.1.2 | IJG (libjpeg), BSD-3-Clause (TurboJPEG), Zlib (SIMD) | https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.1.2 |
 | libcurl | 8.20.0 | curl | https://curl.se/download |
 | libdrm | 2.4.131 | MIT | https://dri.freedesktop.org/libdrm |
@@ -42,15 +42,15 @@ the boot loader and the closed parts.
 | mesa3d-px2 | 25.0.7 | MIT, SGI, Khronos | https://archive.mesa3d.org |
 | ncurses | 6.6-20251231 | MIT with advertising clause | https://github.com/ThomasDickey/ncurses-snapshots/archive/v6_6_20251231 |
 | pcre2 | 10.47 | BSD-3-Clause | https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.47 |
-| powerkey | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
+| powerkey | 1.0 | GPL-3.0+ | plastron, https://github.com/PitiBatou/plastron, branch `arc-s` |
 | readline | 8.3 | GPL-3.0+ | https://ftpmirror.gnu.org/readline |
 | sbc | 2.1 | LGPL-2.1+ (library) | https://cdn.kernel.org/pub/linux/bluetooth |
 | sdl2 | 2.32.10 | Zlib | http://www.libsdl.org/release |
 | sdl2_image | 2.8.12 | Zlib | http://www.libsdl.org/projects/SDL_image/release |
 | sdl2_ttf | 2.24.0 | Zlib | http://www.libsdl.org/projects/SDL_ttf/release |
-| splash | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
+| splash | 1.0 | GPL-3.0+ | plastron, https://github.com/PitiBatou/plastron, branch `arc-s` |
 | sqlite | 3.51.3 | blessing | https://www.sqlite.org/2026 |
-| tortos | from its repository | GPL-3.0+ | TortOS, https://github.com/ericreinsmidt/TortOS |
+| tortos | from its repository | GPL-3.0+ | TortOS, https://github.com/PitiBatou/TortOS, branch `arc-s` |
 | tzdata | 2026b | Public domain | https://www.iana.org/time-zones/repository/releases |
 | util-linux | 2.41.4 | GPL-2.0+, BSD-4-Clause, LGPL-2.1+ (libblkid, libfdisk, libmount), BSD-3-Clause (libuuid), BSD-2-Clause (xxhash), ISC (rfkill), MIT (hardlink, flock) | https://cdn.kernel.org/pub/linux/utils/util-linux/v2.41 |
 | wireless-regdb | 2026.05.30 | ISC | https://cdn.kernel.org/pub/software/network/wireless-regdb |
