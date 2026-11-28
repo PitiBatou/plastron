@@ -14,7 +14,8 @@
 #       Image.lz4.new -> Image.lz4, the same for the DTB, each step undone,
 #       last first, if a
 #       later one fails; synced and unmounted. A dropped SSH connection
-#       doesn't stop it halfway (HUP ignored).
+#       doesn't stop it halfway, nor its undo (HUP and PIPE ignored: the
+#       undo's first words go to a pipe nobody reads any more).
 #   arcs-boot-swap.sh abort MNT DTB
 #       the .new files removed, the partition unmounted
 #   arcs-boot-swap.sh status MNT DTB
@@ -53,7 +54,7 @@ free_kb() {
 
 commit() {
 	mnt=$1 dtb=$2 isum=$3 dsum=$4
-	trap '' HUP
+	trap '' HUP PIPE
 	i=$mnt/Image.lz4 d=$mnt/device_trees/$dtb
 	# Hashed from the card, not from the cache the transfer just filled
 	sync

@@ -58,7 +58,7 @@ echo 3 2> /dev/null > "$DROP"
 [ "$(sha256sum < "$backup" | cut -d' ' -f1)" = "$now" ] || { say "the backup doesn't match the card; nothing written"; exit 1; }
 echo "Saved what was there: $backup"
 
-trap '' HUP
+trap '' HUP PIPE
 dd if="$file" of="$CARD" bs=1048576 seek=$((FIRST * 512)) \
 	oflag=seek_bytes$DIRECT conv=notrunc,fsync status=none || { say "the write failed: put back $backup"; exit 1; }
 got=$(region_sum)

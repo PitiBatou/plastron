@@ -133,6 +133,19 @@ if [ $? -ne 0 ] && untouched; then
 	echo "ok   a damaged Image.lz4.new: not renamed in, removed"
 else echo "FAIL a damaged Image.lz4.new"; fails=$((fails + 1)); fi
 
+# A rename fails once the connection has gone (stderr a pipe with no reader):
+# still undone
+boot; rm -f "$T/mv.n"
+cp "$T/out/Image.lz4" "$T/boot/Image.lz4.new"
+cp "$T/out/$DTB" "$T/boot/device_trees/$DTB.new"
+(PATH="$T/bin:$PATH" MOUNTS="$T/mounts" MV_FAIL=2 sh scripts/arcs-boot-swap.sh commit "$T/boot" $DTB \
+	"$(sha256sum < "$T/out/Image.lz4" | cut -d' ' -f1)" "$(sha256sum < "$T/out/$DTB" | cut -d' ' -f1)" 2>&1;
+	echo $? > "$T/rc") | true
+n=0; until [ -s "$T/rc" ] || [ $n -ge 50 ]; do sleep 0.1; n=$((n + 1)); done
+if [ "$(cat "$T/rc" 2> /dev/null)" = 1 ] && untouched; then
+	echo "ok   a rename fails with the connection gone: undone"
+else echo "FAIL a rename fails with the connection gone (exit $(cat "$T/rc" 2> /dev/null))"; fails=$((fails + 1)); fi
+
 sh -n scripts/deploy-arcs-boot.sh && sh -n scripts/arcs-boot-swap.sh || { echo "FAIL syntax"; fails=$((fails + 1)); }
 if [ $fails -ne 0 ]; then echo "$fails deploy-arcs-boot check(s) failed"; exit 1; fi
 echo "ok: deploy-arcs-boot leaves the live kernel whole on every failure"
