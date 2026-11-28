@@ -314,8 +314,8 @@ carry none.
 ## About this project
 
 RikuGame was built with AI assistance throughout: the code, kernel and build
-changes were written by AI coding agents (Anthropic's Claude, via Claude
-Code), working under my direction. I chose the approach, made the design
+changes were written by AI coding agents, working
+under my direction. I chose the approach, made the design
 decisions, and tested every change on real hardware, but I did not write the
 code by hand, and it has not been reviewed line by line by an experienced
 developer.
