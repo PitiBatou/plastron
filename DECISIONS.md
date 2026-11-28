@@ -25,6 +25,11 @@ each choice. RIKUGAME.md maps where we differ from upstream; RECORDS.md
 - **The kernel's random numbers are seeded from the last boot,** so TortOS
   needn't wait a few hundred milliseconds for them as it sets up its video
   (2026-10-23).
+- **A clean card 2 is mounted once:** looked at read-only, then remounted
+  read-write where it is, its dirty flag read before either. Unmounting it
+  and mounting it again was part of the 0.28 s card 2 took on the boot of
+  2026-11-25; a dirty card still takes the old way round its check. Not yet
+  timed on the device.
 - **Unmounting waits for programs that run from the card:** diatom took 280
   ms to go, past init's 200 ms before umount -a (2026-10-02). Tried every
   50 ms, up to 3 s.
@@ -79,7 +84,9 @@ one change per test card, each timed over cold boots.
 - **An LZ4 kernel, unpacked by the Brick's U-Boot LZ4 patch (0010):**
   before the kernel 3.08 s, then 2.75 s with LZ4 alone, then 2.43 s with
   the patch, three cold boots each (2026-11-13).
-- **RCU grace periods stay expedited after boot (S02rcu):** TortOS's
+- **RCU grace periods stay expedited after boot (datapart, before its
+  mounts, as the Brick's init does; in rcS until 2026-11-28, after TortOS
+  had started):** TortOS's
   controller setup to its first frame 240 ms, then 130 ms (2026-11-13).
 - **The kernel trimmed** (IPv6, full kallsyms, 32-bit support, unused
   drivers): Image 19.06 MB to 17.25 MB, Image.lz4 9.97 MB to 8.82 MB,

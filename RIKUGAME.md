@@ -110,14 +110,13 @@ In `buildroot/board/arcs/rootfs-overlay`:
 | Script | What it does |
 |---|---|
 | `S01governor` | performance until the splash ends, then ondemand, as on the Brick and the Pixel 2 |
-| `S02rcu` | keeps RCU grace periods expedited after boot, as on the Brick |
 | `S40usbgadget` | USB networking over the DC port (CDC NCM), as on the Pixel 2 |
 | `S45sound` | the speaker at a sane volume at boot |
 | `S50batlog`, `batlog` | the battery logger, only while `batlog/batlog.on` is on the boot partition |
 | `S99bootdone` | records when init finished |
 | `bluetooth` | Bluetooth through the kernel's H5 bind and rfkill; rebinds a chip left bound with no `hci0` |
 | `wpa_supplicant` | Wi-Fi on and off, as on the Brick |
-| `datapart` | the data partition and card 2 (below) |
+| `datapart` | the data partition and card 2 (below); keeps RCU grace periods expedited after boot, as on the Brick |
 | `adckeys-hold` | holds adc-keys open, so the MODE key reaches the joypad |
 | `default.script.d/ntp` | one NTP sync on each Wi-Fi lease, written to the hardware clock |
 

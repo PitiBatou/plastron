@@ -20,7 +20,7 @@ printf '#!/bin/sh\nprintf FAT32\n' > "$T/bin/dd"
 printf '#!/bin/sh\nexit $FSCK\n' > "$T/bin/fsck.exfat"
 cp "$T/bin/fsck.exfat" "$T/bin/fsck.fat"
 chmod +x "$T/bin/"*
-sed -n '/^repair() {/,/^}/p;/^repair_fat() {/,/^}/p' "$D" | sed 's#/dev/kmsg#/dev/null#g' > "$T/repair.sh"
+sed -n '/^exfat_dirty() {/,/^}/p;/^fat_dirty() {/,/^}/p;/^repair() {/,/^}/p;/^repair_fat() {/,/^}/p' "$D" | sed 's#/dev/kmsg#/dev/null#g' > "$T/repair.sh"
 cat > "$T/repair-run.sh" <<'EOF'
 . "$1"
 t() { FLAGS=$1 FSCK=$2; export FLAGS FSCK; $3 /dev/x; rc=$?; [ "$rc" = "$4" ] && echo "ok   $5" || echo "FAIL $5 (got $rc)"; }
@@ -59,6 +59,42 @@ t "card 2: the first folder fails" "$ALL" "/c2/Roms" "1|bind /v|umount /v|umount
 EOF
 out=$(sh "$T/bind-run.sh" "$T/bind.sh" "$T/bind.log")
 echo "$out"
+fails=$((fails + $(echo "$out" | grep -c '^FAIL')))
+
+# card2's mounts, with everything around them standing in: a clean games card
+# is looked at read-only and made writable where it is; a dirty one is let
+# go, checked, and mounted again; a system card is let go and refused
+sed -n '/^exfat_dirty() {/,/^}/p;/^fat_dirty() {/,/^}/p;/^repair() {/,/^}/p;/^repair_fat() {/,/^}/p;/^card2() {/,/^}/p' "$D" |
+	sed "s#/dev/kmsg#/dev/null#g;s#/sys/class/block#$T/sys2#g;s#/sys/block#$T/sys2#g" > "$T/card2.sh"
+cat > "$T/card2-run.sh" <<'EOF'
+. "$1"; T=$2; L=$T/card2.log
+CARD2=/dev/mmcblk2 MOUNT=/c1 MOUNT2=$T/c2 CARD2_STAMP=$T/stamp
+CARD2_SYSTEM_FILES="extlinux Image"
+mkdir -p "$T/sys2/mmcblk2p1" "$T/sys2/mmcblk2/queue" "$T/c2"
+card2_inserted() { return 0; }
+blkid() { echo '/dev/mmcblk2p1: LABEL="GAMES" UUID="1234-5678" TYPE="exfat"'; }
+od() { echo "$FLAGS"; }
+mount() { echo "mount $*" | sed "s#$T##g" >> "$L"; }
+umount() { echo "umount $*" | sed "s#$T##g" >> "$L"; }
+fsck.exfat() { echo fsck >> "$L"; return $FSCK; }
+card2_bind() { echo bind >> "$L"; }
+card2_warn() { :; }
+card2_refuse() { echo "refuse $*" >> "$L"; }
+t() { : > "$L"; rm -f "$T/c2/Image"; FLAGS=$2 FSCK=$3; [ -n "$4" ] && : > "$T/c2/$4"; card2; wait
+	got=$(tr '\n' '|' < "$L")
+	[ "$got" = "$5" ] && echo "ok   $1" || echo "FAIL $1 (got $got)"; }
+t "card 2 clean: looked at read-only, then writable where it is" 0 0 "" \
+	"mount -t exfat -o ro,noatime /dev/mmcblk2p1 /c2|mount -o remount,rw,noatime /c2|bind|"
+t "card 2 dirty: let go, checked, mounted again" 2 1 "" \
+	"mount -t exfat -o ro,noatime /dev/mmcblk2p1 /c2|umount /c2|fsck|mount -t exfat -o noatime /dev/mmcblk2p1 /c2|bind|"
+t "card 2 dirty with errors left: refused, not mounted" 2 4 "" \
+	"mount -t exfat -o ro,noatime /dev/mmcblk2p1 /c2|umount /c2|fsck|refuse failed its filesystem check (fsck status 4)|"
+t "card 2 with a kernel on it: let go and refused" 0 0 Image \
+	"mount -t exfat -o ro,noatime /dev/mmcblk2p1 /c2|umount /c2|refuse looks like a system card (its GAMES partition has Image)|"
+EOF
+out=$(sh "$T/card2-run.sh" "$T/card2.sh" "$T" 2> "$T/card2.err")
+echo "$out"
+[ -n "$out" ] || { cat "$T/card2.err"; bad "card2 didn't run"; }
 fails=$((fails + $(echo "$out" | grep -c '^FAIL')))
 
 # create, on a card image with sfdisk itself: the games partition is tortos-new

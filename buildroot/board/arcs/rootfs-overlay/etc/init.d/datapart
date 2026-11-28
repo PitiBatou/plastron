@@ -81,10 +81,14 @@ create() {
 # byte 106. Returns fsck.exfat's status, 0 when clean: 0 and 1 are sound; 4
 # and up mean errors left or a failed check, which the caller must not take
 # as repaired.
+exfat_dirty() {
+	flags=$(od -An -tu1 -j106 -N1 $1)
+	[ $(( flags & 2 )) -ne 0 ]
+}
+
 repair() {
 	dev=${1:-$DATA}
-	flags=$(od -An -tu1 -j106 -N1 $dev)
-	[ $(( flags & 2 )) -eq 0 ] && return 0
+	exfat_dirty $dev || return 0
 	echo "datapart: $dev was not unmounted cleanly; checking it" > /dev/kmsg
 	fsck.exfat -p $dev > /dev/null 2>&1
 	rc=$?
@@ -95,11 +99,15 @@ repair() {
 # FAT's dirty-state bit 0, at byte 65 for FAT32 or 37 for FAT12/16, decides
 # whether card 2 is repaired. Returns fsck.fat's status: 0 and 1 are sound; 2 and
 # up mean the card was not checked.
-repair_fat() {
+fat_dirty() {
 	off=37
 	[ "$(dd if=$1 bs=1 skip=82 count=5 2> /dev/null)" = FAT32 ] && off=65
 	flags=$(od -An -tu1 -j$off -N1 $1)
-	[ $(( flags & 1 )) -eq 0 ] && return 0
+	[ $(( flags & 1 )) -ne 0 ]
+}
+
+repair_fat() {
+	fat_dirty $1 || return 0
 	echo "datapart: $1 was not unmounted cleanly; checking it" > /dev/kmsg
 	fsck.fat -a $1 > /dev/null 2>&1
 	rc=$?
@@ -201,8 +209,15 @@ card2() {
 		return 0
 		;;
 	esac
+	# Whether it was left dirty, read before any mount of ours
+	dirty=
+	case $type in
+	exfat) exfat_dirty $part2 && dirty=1 ;;
+	vfat) fat_dirty $part2 && dirty=1 ;;
+	esac
+	echo 2048 > /sys/block/mmcblk2/queue/read_ahead_kb
 	# And what a boot partition holds, looked at read-only
-	mount -t $type -o ro $part2 $MOUNT2 || {
+	mount -t $type -o ro,$opts $part2 $MOUNT2 || {
 		card2_refuse "($type) would not mount"
 		return 0
 	}
@@ -212,26 +227,29 @@ card2() {
 		card2_refuse "looks like a system card (its ${label:-unlabelled} partition has $f)"
 		return 0
 	done
-	# Never checked or written while that look still holds it
-	umount $MOUNT2 || {
-		card2_refuse "stayed mounted after a read-only look"
-		return 0
-	}
-	# Optional, so refused when its check left errors or failed, rather than
-	# written to (card 1 alone then, as with no card 2)
-	bad=
-	case $type in
-	exfat) repair $part2; rc=$?; [ $rc -ge 4 ] && bad=1 || bad= ;;
-	vfat) repair_fat $part2; rc=$?; [ $rc -ge 2 ] && bad=1 || bad= ;;
-	esac
-	[ -n "$bad" ] && {
-		card2_refuse "failed its filesystem check (fsck status $rc)"
-		return 0
-	}
-	echo 2048 > /sys/block/mmcblk2/queue/read_ahead_kb
-	mount -t $type -o $opts $part2 $MOUNT2 || {
-		card2_refuse "($type) would not mount"
-		return 0
+	# A clean games card stays mounted and is made writable where it is: a
+	# second mount and the unmount between them cost the boot for nothing
+	[ -z "$dirty" ] && mount -o remount,rw,$opts $MOUNT2 2> /dev/null || {
+		# Never checked or written while that look still holds it
+		umount $MOUNT2 || {
+			card2_refuse "stayed mounted after a read-only look"
+			return 0
+		}
+		# Optional, so refused when its check left errors or failed, rather than
+		# written to (card 1 alone then, as with no card 2)
+		bad=
+		case $type in
+		exfat) repair $part2; rc=$?; [ $rc -ge 4 ] && bad=1 || bad= ;;
+		vfat) repair_fat $part2; rc=$?; [ $rc -ge 2 ] && bad=1 || bad= ;;
+		esac
+		[ -n "$bad" ] && {
+			card2_refuse "failed its filesystem check (fsck status $rc)"
+			return 0
+		}
+		mount -t $type -o $opts $part2 $MOUNT2 || {
+			card2_refuse "($type) would not mount"
+			return 0
+		}
 	}
 	card2_bind || return 0
 	echo "datapart: card 2 ($type${label:+, $label}) mounted at $MOUNT2; used for:${used:- nothing (none of its folders)}" > /dev/kmsg
@@ -305,6 +323,12 @@ card2_warn() {
 start() {
 	# 2 MiB read-ahead before library startup, as on the Brick.
 	echo 2048 > /sys/block/mmcblk1/queue/read_ahead_kb
+	# RCU grace periods stay expedited, as the kernel had them until init
+	# began and as on the Brick, from here: the unmounts below wait for
+	# one, and closing an input device does, which SDL's controller setup
+	# does to each in turn (TortOS's setup to its first frame 130 ms where
+	# it took 240; Diatom's at every game)
+	echo 1 > /sys/kernel/rcu_expedited
 	new=
 	DATA=$(part tortos)
 	if [ -z "$DATA" ]; then

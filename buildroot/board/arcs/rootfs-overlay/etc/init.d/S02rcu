@@ -1,9 +1,0 @@
-#!/bin/sh
-# RCU grace periods stay expedited after boot, as on the TrimUI Brick: the
-# kernel expedites them only until init. Closing an input device waits for
-# one, and SDL's controller setup opens and closes each device in turn: on
-# the ARC-S, TortOS's controller setup to its first frame takes about 130 ms
-# expedited where it took 240. Diatom's setup at every game gains the same.
-case "$1" in
-start) echo 1 > /sys/kernel/rcu_expedited ;;
-esac
