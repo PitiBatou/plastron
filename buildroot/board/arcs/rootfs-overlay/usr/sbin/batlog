@@ -18,7 +18,8 @@
 # charge and discharge stay). It sits in a folder of its own, so its
 # directory entry (rewritten with its mtime) shares no sector with the
 # kernel's. And the partition is mounted only for each write: mounted, its
-# boot sector is marked dirty and a power cut would leave it so.
+# boot sector is marked dirty and a power cut would leave it so. batlog.on is
+# looked for read-only, so a boot with logging off writes nothing there.
 PART=/dev/mmcblk1p1
 MNT=/tmp/batlog-boot
 DIR=$MNT/batlog
@@ -26,9 +27,10 @@ FILE=$DIR/batlog.csv
 BAT=/sys/class/power_supply/battery
 RECORDS=16384
 
+# $1: ro for a look, nothing for a write
 mount_boot() {
 	mkdir -p $MNT
-	mount -t vfat -o rw,noatime $PART $MNT
+	mount -t vfat -o ${1:-rw},noatime $PART $MNT
 }
 
 unmount_boot() {
@@ -47,11 +49,12 @@ write_record() {
 	next=$((next + 1))
 }
 
+mount_boot ro || exit 1
+on=
+[ -f $DIR/batlog.on ] && on=1
+umount $MNT
+[ -n "$on" ] || exit 0
 mount_boot || exit 1
-if [ ! -f $DIR/batlog.on ]; then
-	unmount_boot
-	exit 0
-fi
 if [ ! -f $FILE ] || [ "$(wc -c < $FILE)" != $((RECORDS * 64)) ]; then
 	yes "$(printf '%63s' '')" | head -n $RECORDS > $FILE
 	printf '%-63.63s\n' "uptime_s,epoch,status,capacity,voltage_uv,current_ua,charge_uah" |

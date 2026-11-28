@@ -119,6 +119,12 @@ one change per test card, each timed over cold boots.
   at 60 C against performance's 879 mA at 71 C; SNES, Sega CD, 32X,
   PlayStation and arcade held full speed (2026-11-05 and 06).
 
+- **batlog looks for `batlog.on` read-only:** mounted read-write for the
+  look, every development boot wrote the FAT's dirty flag to the boot
+  partition, twice; the system card stopped answering inside such a write
+  once (2026-11-25, "Card stuck being busy", lost sync page write on
+  mmcblk1p1's block 0).
+
 ## USB
 
 - **NCM, not ECM** (2026-10-06): Windows has a driver only for NCM.
