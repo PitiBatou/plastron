@@ -89,6 +89,8 @@ Diatom's.
 
 ## Anbernic RG ARC-S
 
+An ARC-S release's sources are `RikuGame-v<version>-arcs-sources.tar`.
+
 - **Linux** 7.3.5 (GPL-2.0), https://kernel.org, the version ROCKNIX
   builds for the RK3566 since 10f56a0b, with patches from **ROCKNIX**
   (https://rocknix.org) and its contributors
@@ -256,4 +258,8 @@ Diatom's.
 
   buildroot/package/splash/frames.bin
                    TortOS's boot animation, from TortOS. GPL-3.0-or-later.
+
+  buildroot/package/splash/frames-arcs.bin
+                   The same animation, turned for the ARC-S's portrait panel
+                   by scripts/make-splash-frames.py --arcs. GPL-3.0-or-later.
 ```
