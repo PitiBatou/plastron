@@ -1,4 +1,4 @@
-> **RikuGame's fork.** This is the `plastron` of [RikuGame](https://github.com/PitiBatou/RikuGame), a port of TortOS, diatom and plastron to the Anbernic RG ARC-S. The work is on the `arc-s` branch; what it changes is in [RIKUGAME.md](RIKUGAME.md). Everything below is Eric Reinsmidt's upstream README, unchanged: for plastron itself, see [ericreinsmidt/plastron](https://github.com/ericreinsmidt/plastron).
+> **RikuGame's fork.** This is the `plastron` of [RikuGame](https://github.com/PitiBatou/RikuGame), a port of TortOS, diatom and plastron to the Anbernic RG ARC-S. The work is on the `arc-s` branch; what it changes is in [RIKUGAME.md](RIKUGAME.md). Between this note and the RikuGame section at the end, the text is Eric Reinsmidt's upstream README, unchanged: for plastron itself, see [ericreinsmidt/plastron](https://github.com/ericreinsmidt/plastron).
 
 <p align="center">
   <img src="docs/plastron-card.png" alt="plastron: a minimal Linux for handhelds" width="100%">
@@ -159,3 +159,21 @@ version 3 or any later version ([LICENSE](LICENSE)); they were MIT until
 loaders keep their own licenses; [THIRD-PARTY.md](THIRD-PARTY.md) lists them.
 The card image carries the licenses and sources of everything in it, which
 Buildroot collects with `make legal-info`.
+
+## RikuGame: plans and known issues
+
+> **RikuGame's section.** It covers the Anbernic RG ARC-S build only; none of it is upstream's.
+
+**Plans**
+
+- **A faster kernel read in U-Boot.** Rockchip's SD controller halves its input clock, so U-Boot's "High Speed, 50 MHz" is 25 MHz on the wire and the kernel is read at 11.9 MB/s. A patch asking for twice the rate is built and waits for its run on the device: about 0.4 s off the boot.
+- **The console's takeover deferred,** about 0.5 s off the boot. It hangs the boot on the splash, so it waits for a boot that keeps its log when it hangs ([DECISIONS.md](DECISIONS.md), Boot).
+
+**Known issues**
+
+- **The USB link can need a replug after a reboot:** the boot log has dwc3's `failed to enable ep0out`.
+- **`reboot` over SSH leaves both cards "not unmounted cleanly".** The next boot's fsck passes.
+- **`/etc/init.d/tortos stop` leaves `launch.sh`'s background loops running** (Bluetooth reconnect, Wi-Fi), with the code they started with.
+- **About shows the system card's free space only,** not card 2's.
+- **A card swap with the USB cable in can leave a black screen.** With card 1 out and a computer on the cable, the RK3566 enters Rockchip's USB recovery mode (2207:350a); with the card back, the screen stays black about 3.5 minutes, then the device boots by itself. Powering it off fully before taking card 1 out avoids it.
+- **A first boot after a card update can stay on the splash,** with no USB link and TortOS never starting. The cause is open; one kernel log has the system card "stuck being busy". Holding the power key off and booting again recovers it; the `arcs-verbose` entry in `extlinux.conf` shows where a boot stops.

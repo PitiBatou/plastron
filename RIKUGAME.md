@@ -248,10 +248,9 @@ achievements unioned, settings keeping card 2's), after saving both whole to
 
 The shipped Looks, `Sharp`, `Scanlines`, `LCD Grid` and `Modern`, and the
 overlays for the panel and for HDMI (`overlays/HDMI`) go on the card with
-TortOS, the overlays as its `Overlays` folder. The workspace's
-`workbench/looks/arcs-looks.py` (outside the repos) turns other single-pass
-RetroArch shaders into files for a card's `.userdata/arcs/looks`, for
-trying; those are in no repository or image.
+TortOS, the overlays as its `Overlays` folder. A card's
+`.userdata/arcs/looks` takes other Looks, for trying; those are in no
+repository or image.
 
 - **Ours:** `buildroot/board/arcs/looks`, `buildroot/board/arcs/overlays`,
   `post-build.sh`.
@@ -308,7 +307,8 @@ carry none.
 | `package/tortos`, `package/diatom`, `package/mesa3d-px2` | TortOS, diatom and the picture |
 | `package/jackswitch`, `docker/Dockerfile` | Sound |
 | `Config.in`, `external.mk` | Building, Kernel, Battery lights, The second SD card |
-| `README.md`, `THIRD-PARTY.md` | Credits |
+| `README.md` | Credits (the note at its top), Plans and known issues (the section at its end) |
+| `THIRD-PARTY.md` | Credits |
 
 ## About this project
 

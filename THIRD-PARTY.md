@@ -92,7 +92,7 @@ Diatom's.
 An ARC-S release's sources are `RikuGame-v<version>-arcs-sources.tar`.
 
 - **Linux** 7.3.5 (GPL-2.0), https://kernel.org, the version ROCKNIX
-  builds for the RK3566 since 10f56a0b, with patches from **ROCKNIX**
+  builds for the RK3566 at 10f56a0b, with patches from **ROCKNIX**
   (https://rocknix.org) and its contributors
   (`buildroot/board/arcs/patches/linux`): 20 from ROCKNIX's tree (its
   `packages/linux/patches/mainline` and `devices/RK3566/patches/linux` at
