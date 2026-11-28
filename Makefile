@@ -79,6 +79,7 @@ check-arcs-scripts:
 	sh scripts/arcs-card-layout-check.sh
 	sh scripts/arcs-bootloader-write-check.sh   # RikuGame
 	sh scripts/update-arcs-card-check.sh   # RikuGame
+	sh scripts/release-arcs-trees-check.sh   # RikuGame
 
 # The TrimUI Brick's system (configs/brick_defconfig), in output-brick.
 # Imagination's GPU libraries for it are closed and never committed: they
@@ -216,11 +217,14 @@ third-party-arcs:
 		/work/release-output-arcs/legal-info/manifest.csv arcs > buildroot/board/arcs/third-party-packages.md
 
 # RikuGame: the ARC-S's release on its own, RikuGame-v<version>-arcs.img.xz and
-# its sources tar, with SHA256SUMS, in out/release-arcs
+# its sources tar, with SHA256SUMS, in out/release-arcs. Only from clean
+# trees at arc-s (scripts/release-arcs-trees.sh; RELEASE_ANY=1 for a trial),
+# their commits and the cores' hashes in BUILDINFO
 release-arcs: builder volume
 	@[ -n "$(VERSION)" ] || { echo "no VERSION in $(TORTOS_SRC)/Makefile" >&2; exit 1; }
-	docker run --rm -v $(VOLUME):/work --user root $(IMAGE) rm -rf /work/release
 	mkdir -p out
+	sh scripts/release-arcs-trees.sh $(TORTOS_VENDOR)/cores-arcs $(CURDIR) $(TORTOS_SRC) $(DIATOM_SRC) > out/release-arcs.buildinfo
+	docker run --rm -v $(VOLUME):/work --user root $(IMAGE) rm -rf /work/release
 	$(DOCKER_RUN) sh /src/scripts/release.sh $(VERSION) arcs > out/release-arcs.log 2>&1 || \
 		{ tail -30 out/release-arcs.log; exit 1; }
 	docker run --rm -v $(VOLUME):/work $(IMAGE) sh -c 'cd /work/release && sha256sum *.img.xz *.tar > SHA256SUMS && cat SHA256SUMS'
@@ -228,6 +232,8 @@ release-arcs: builder volume
 	mkdir -p out/release-arcs
 	docker run --rm -v $(VOLUME):/work -v $(CURDIR)/out:/out --user root $(IMAGE) \
 		sh -c 'cp /work/release/* /out/release-arcs/ && chown -R $(shell id -u):$(shell id -g) /out/release-arcs'
+	mv out/release-arcs.buildinfo out/release-arcs/BUILDINFO
+	cd out/release-arcs && sha256sum BUILDINFO >> SHA256SUMS
 	@ls -l out/release-arcs
 
 release-pixel2:

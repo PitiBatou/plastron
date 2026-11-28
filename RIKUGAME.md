@@ -267,7 +267,9 @@ carries, in the card's `Licenses`, the package list and plastron's,
 diatom's, TortOS's and Realtek's notices.
 
 - **Ours:** `buildroot/board/arcs/release.config`,
-  `buildroot/board/arcs/third-party-packages.md`, `post-build.sh`.
+  `buildroot/board/arcs/third-party-packages.md`, `post-build.sh`,
+  `scripts/release-arcs-trees.sh` (a release only from clean trees at
+  `arc-s`, their commits and the cores' hashes in `BUILDINFO`).
 - **Hooks:** `Makefile` (`release-arcs`, `third-party-arcs`);
   `scripts/release.sh` (the `arcs` device, the RikuGame name, the
   bootloader's sources); `scripts/build.sh` (a release's `release.config`);
@@ -275,6 +277,7 @@ diatom's, TortOS's and Realtek's notices.
 - **Checks:** `scripts/release.sh`, as for upstream's devices, refuses a
   release whose package list differs from `third-party-packages.md`, or
   whose image has `/root/.ssh` or dropbear's start script.
+  `scripts/release-arcs-trees-check.sh`.
 
 ## Markers
 
