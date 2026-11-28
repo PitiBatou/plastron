@@ -154,7 +154,7 @@ bootloader: builder volume
 # RikuGame: the RG ARC-S's bootloader, built here (scripts/build-arcs-bootloader.sh), into
 # out/arcs-bootloader.bin. Needs a make arcs first, for its toolchain. Goes on
 # a card with scripts/write-arcs-bootloader.sh. Images carry the copy committed in
-# board/arcs/bootloader (idbloader.img, u-boot.itb; SHA256SUMS and region.sha256):
+# board/arcs/bootloader (idbloader.bin, uboot.itb; SHA256SUMS and region.sha256):
 # update those after changing it.
 arcs-bootloader: builder volume
 	$(DOCKER_RUN) sh /src/scripts/build-arcs-bootloader.sh
