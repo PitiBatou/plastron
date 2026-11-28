@@ -120,6 +120,9 @@ p2_size=$(lsblk -bdno SIZE "$P2")
 
 echo "Card: $CARD, $(lsblk -dno MODEL,SIZE "$CARD" | tr -s ' ')"
 lsblk -o NAME,SIZE,LABEL,PARTUUID "$CARD"
+# Left as it is by an update, so said: extlinux.conf and Image.lz4 are made
+# for the image's bootloader
+bootloader_state
 echo
 echo "Build: TortOS payload $(cat "$OUT/BUILD"), rootfs.squashfs of $(date -r "$OUT/rootfs.squashfs" '+%Y-%m-%d %H:%M')"
 echo "Will write rootfs.squashfs ($root_size bytes) over $P2, and Image.lz4, $DTB"
