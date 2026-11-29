@@ -1,9 +1,10 @@
 # RikuGame: plastron on the Anbernic RG ARC-S
 
-This is the `arc-s` branch of plastron. It is part of RikuGame (陸亀,
-"tortoise"), a port of TortOS, diatom and plastron to the Anbernic RG ARC-S
-(Rockchip RK3566). The branch adds a third device beside the GKD Pixel 2 and
-the TrimUI Brick. It is based on upstream's `main` at b897f7c.
+This is the `arc-s` branch of plastron. It is part of RikuGame
+("ree-koo-gah-meh", リクガメ, Japanese for "tortoise"), a port of TortOS, diatom
+and plastron to the Anbernic RG ARC-S (Rockchip RK3566). The branch adds a
+third device beside the GKD Pixel 2 and the TrimUI Brick. It is based on
+upstream's `main` at b897f7c.
 
 This file is a map for merging: it shows where the branch differs from
 upstream. [DECISIONS.md](DECISIONS.md) gives the reason and the measurements
