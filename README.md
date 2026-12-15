@@ -171,9 +171,9 @@ Buildroot collects with `make legal-info`.
 
 **Known issues**
 
-- **The USB link can need a replug after a reboot.** The boot log then has dwc3's `failed to enable ep0out`. It has not been seen since the boot got faster.
+- **The USB link can need a replug after a reboot.** The boot log then has dwc3's `failed to enable ep0out`. It is rare.
 - **`reboot` over SSH leaves both cards "not unmounted cleanly".** The next boot's fsck passes.
 - **`/etc/init.d/tortos stop` leaves `launch.sh`'s background loops running.** These are the Bluetooth reconnect and Wi-Fi loops. They keep the code they started with.
 - **About shows the system card's free space only,** not card 2's.
 - **A card swap with the USB cable in can leave a black screen.** With card 1 out and a computer on the cable, the RK3566 enters Rockchip's USB recovery mode (2207:350a). With the card back, the screen stays black for about 3.5 minutes. The device then boots by itself. Powering it off fully before taking card 1 out avoids this.
-- **A first boot after a card update can stay on the splash.** It has been seen once. There is no USB link, and TortOS never starts. The cause is open. One kernel log has the system card "stuck being busy". To recover, hold the power key until the device is off, then boot again. The `arcs-verbose` entry in `extlinux.conf` shows where a boot stops.
+- **The system card can stop answering.** It is seen on one microSD card, under heavy load and once at a first boot after a card update. The kernel log then has the card "stuck being busy". At boot the device stays on the splash, with no USB link. The cause is open. To recover, hold the power key until the device is off, then boot again. The `arcs-verbose` entry in `extlinux.conf` shows where a boot stops.

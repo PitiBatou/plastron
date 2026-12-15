@@ -131,7 +131,7 @@ An ARC-S release's sources are `RikuGame-v<version>-arcs-sources.tar`.
   a link to `rtl8761b_config.bin`), from **linux-firmware**
   (https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git),
   all under Realtek's license, `LICENCE.rtlwifi_firmware.txt`, which the
-  card's Licenses folder carries; and the regulatory database
+  card's Licenses folder carries as `Realtek-rtlwifi-firmware.txt`; and the regulatory database
   (`regulatory.db` and its signature, from **wireless-regdb**, ISC).
 - **Mesa** (MIT and others), https://mesa3d.org: OpenGL ES for the Mali
   GPU, through Panfrost, as on the Pixel 2.

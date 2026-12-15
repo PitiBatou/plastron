@@ -123,9 +123,9 @@ card.
   - 0.279 s bootflow scan to extlinux,
   - 0.738 s to read the kernel (11.9 MB/s).
 
-  The 0.405 s is unexplained: marks inside board_init_f don't boot. A
-  faster read needs UHS in U-Boot's dw_mmc, which means 1.8 V signalling
-  and tuning. It is not taken.
+  The 0.405 s is unexplained: marks inside board_init_f don't boot.
+  Rockchip's SD controller halves its input clock, so the read is at
+  25 MHz. A patch that asks for twice the rate is in the README's Plans.
 - **TortOS's start line ends in `&`.** When a rebuilt TortOS is copied
   onto the card first, the copy takes 17 s. Without the `&`, init would wait
   on that line, with no USB link and no way in. A boot stuck there shows only the
