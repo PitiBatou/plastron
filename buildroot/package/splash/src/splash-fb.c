@@ -85,6 +85,8 @@ static int frames_open(void)
 	close(fd);
 	if (frames == MAP_FAILED || memcmp(frames, "TSPZ", 4)) return -1;
 	frames_size = st.st_size;
+	/* The whole file read ahead at once, the later frames with the first */
+	madvise((void *)frames, st.st_size, MADV_WILLNEED);
 	frame_w = frames[4] | frames[5] << 8;
 	frame_h = frames[6] | frames[7] << 8;
 	frame_count = frames[8] | frames[9] << 8;
@@ -179,8 +181,25 @@ int main(void)
 {
 	/* First: SIGUSR1 left at its default would end this */
 	struct sigaction on = { .sa_handler = on_tortos };
+	double t_main = since_boot();
 	sigemptyset(&on.sa_mask);
 	sigaction(SIGUSR1, &on, NULL);
+
+	/*
+	 * The frames first, and the first one unpacked, before the framebuffer:
+	 * opening /dev/fb0 waits until the kernel has powered the panel up,
+	 * about 0.1 s after this starts, and the frames took 30 to 80 ms to
+	 * come off the card after that wait, the panel ready and no picture.
+	 * At the frames' own size, checked against the panel's below.
+	 */
+	unsigned first_row, rows;
+	uint32_t *pixels = NULL;
+	int animated = frames_open() == 0;
+	if (animated) {
+		pixels = malloc((size_t)frame_w * frame_h * 4);
+		animated = pixels && frame_decode(0, (uint8_t *)pixels, &first_row, &rows) == 0;
+	}
+	double t_frames = since_boot();
 
 	int fd = open("/dev/fb0", O_RDWR | O_CLOEXEC);
 	struct fb_var_screeninfo var;
@@ -191,6 +210,7 @@ int main(void)
 		perror("splash: /dev/fb0");
 		return 1;
 	}
+	double t_fb = since_boot();
 	uint32_t pages = var.yres_virtual / var.yres;
 	if (pages < 2) {
 		fprintf(stderr, "splash: the framebuffer has no spare page\n");
@@ -205,21 +225,21 @@ int main(void)
 	uint32_t yoffset = (pages - 1) * var.yres;
 	uint8_t *page = fbmem + (size_t)yoffset * fix.line_length;
 	size_t size = (size_t)var.yres * fix.line_length;
-	uint32_t *pixels = malloc(size);
-	if (!pixels) {
-		perror("splash: memory");
-		return 1;
-	}
-
-	unsigned first_row, rows;
-	int animated = frames_open() == 0 && frame_w == var.xres && frame_h == var.yres &&
-		       fix.line_length == frame_w * 4 &&
-		       frame_decode(0, (uint8_t *)pixels, &first_row, &rows) == 0;
+	/* Frames made for another panel, or none: the background alone */
+	if (animated && (frame_w != var.xres || frame_h != var.yres || fix.line_length != frame_w * 4))
+		animated = 0;
 	if (!animated) {
+		free(pixels);
+		pixels = malloc(size);
+		if (!pixels) {
+			perror("splash: memory");
+			return 1;
+		}
 		for (size_t i = 0; i < size / 4; i++) pixels[i] = BACKGROUND;
 		frame_count = 1;
 	}
 	memcpy(page, pixels, size);
+	double t_copied = since_boot();
 	var.xoffset = 0;
 	var.yoffset = yoffset;
 	if (ioctl(fd, FBIOPAN_DISPLAY, &var)) {
@@ -229,6 +249,9 @@ int main(void)
 	double first = since_boot();
 	char line[256];
 	snprintf(line, sizeof(line), "splash: first frame at %.3f s\n", first);
+	log_to_kernel(line);
+	snprintf(line, sizeof(line), "splash: started at %.3f s, frames ready %.3f, "
+		 "framebuffer opened %.3f, copied %.3f\n", t_main, t_frames, t_fb, t_copied);
 	log_to_kernel(line);
 
 	/*
