@@ -255,6 +255,7 @@ card 2 can provide:
 - `Bios`
 - `Music`
 - `Audiobooks`
+- `Books`
 - `Overlays`
 - `Saves`
 - `.userdata/shared`

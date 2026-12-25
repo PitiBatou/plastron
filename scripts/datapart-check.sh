@@ -42,7 +42,7 @@ sed -n '/^card2_bind() {/,/^}/p' "$D" | sed 's#/dev/kmsg#/dev/null#g' > "$T/bind
 cat > "$T/bind-run.sh" <<'EOF'
 . "$1"; L=$2
 MOUNT=/c1 MOUNT2=/c2 CARD1_VIEW=/v
-CARD2_FOLDERS="Roms Bios Music Audiobooks Overlays Saves .userdata/shared"
+CARD2_FOLDERS="Roms Bios Music Audiobooks Books Overlays Saves .userdata/shared"
 mount() { [ "$2" = "$FAILSRC" ] && return 1; echo "bind $3" >> "$L"; return 0; }
 umount() { echo "umount $1" >> "$L"; }
 mkdir() { return 0; }
@@ -50,11 +50,11 @@ card2_has() { case " $HAS " in *" $1 "*) return 0;; esac; return 1; }
 card2_refuse() { echo "refuse $*" >> "$L"; }
 t() { : > "$L"; HAS=$2 FAILSRC=$3; card2_bind; rc=$?; got=$(tr '\n' '|' < "$L")
 	[ "$rc|$got" = "$4" ] && echo "ok   $1" || echo "FAIL $1 (got $rc|$got)"; }
-ALL="Roms Bios Music Audiobooks Overlays Saves .userdata/shared"
-t "card 2: all folders bind" "$ALL" "" "0|bind /v|bind /c1/Roms|bind /c1/Bios|bind /c1/Music|bind /c1/Audiobooks|bind /c1/Overlays|bind /c1/Saves|bind /c1/.userdata/shared|"
+ALL="Roms Bios Music Audiobooks Books Overlays Saves .userdata/shared"
+t "card 2: all folders bind" "$ALL" "" "0|bind /v|bind /c1/Roms|bind /c1/Bios|bind /c1/Music|bind /c1/Audiobooks|bind /c1/Books|bind /c1/Overlays|bind /c1/Saves|bind /c1/.userdata/shared|"
 t "card 2: only the folders it has" "Roms Saves" "" "0|bind /v|bind /c1/Roms|bind /c1/Saves|"
 t "card 2: card 1's view fails, refused" "$ALL" "/c1" "1|umount /c2|refuse (card 1's view at /v would not bind)|"
-t "card 2: Saves fails, all undone last first" "$ALL" "/c2/Saves" "1|bind /v|bind /c1/Roms|bind /c1/Bios|bind /c1/Music|bind /c1/Audiobooks|bind /c1/Overlays|umount /c1/Overlays|umount /c1/Audiobooks|umount /c1/Music|umount /c1/Bios|umount /c1/Roms|umount /v|umount /c2|refuse (Saves would not bind over card 1's)|"
+t "card 2: Saves fails, all undone last first" "$ALL" "/c2/Saves" "1|bind /v|bind /c1/Roms|bind /c1/Bios|bind /c1/Music|bind /c1/Audiobooks|bind /c1/Books|bind /c1/Overlays|umount /c1/Overlays|umount /c1/Books|umount /c1/Audiobooks|umount /c1/Music|umount /c1/Bios|umount /c1/Roms|umount /v|umount /c2|refuse (Saves would not bind over card 1's)|"
 t "card 2: the first folder fails" "$ALL" "/c2/Roms" "1|bind /v|umount /v|umount /c2|refuse (Roms would not bind over card 1's)|"
 EOF
 out=$(sh "$T/bind-run.sh" "$T/bind.sh" "$T/bind.log")
@@ -149,7 +149,7 @@ else echo "skip create: no sfdisk here"; fi
 O=$(dirname "$0")/../buildroot/board/arcs/rootfs-overlay
 M=$O/usr/sbin/card2-migrate
 if (set -u; . "$O/etc/arcs-card2.conf"; [ -n "$MOUNT$MOUNT2$CARD1_VIEW" ] &&
-	[ "$(echo $CARD2_FOLDERS | wc -w)" -eq 7 ]) &&
+	[ "$(echo $CARD2_FOLDERS | wc -w)" -eq 8 ]) &&
 	grep -q '^\. /etc/arcs-card2.conf$' "$D" && grep -q 'arcs-card2.conf}"$' "$M" &&
 	! grep -qE '^(CARD2_FOLDERS|FOLDERS)="' "$D" "$M"; then
 	echo "ok   card 2's layout: one file, read by datapart and card2-migrate"
